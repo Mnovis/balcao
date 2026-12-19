@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Api.Balcao.IntegrationTests/Api.Balcao.IntegrationTests.csproj" />
+    <Project Path="tests/Api.Balcao.UnitTests/Api.Balcao.UnitTests.csproj" />
+  </Folder>
+  <Project Path="Api.Balcao.Application/Api.Balcao.Application.csproj" />
+  <Project Path="Api.Balcao.Domain/Api.Balcao.Domain.csproj" />
+  <Project Path="Api.Balcao.Infrastructure/Api.Balcao.Infrastructure.csproj" />
+  <Project Path="Api.Balcao/Api.Balcao.csproj" />
+</Solution>
