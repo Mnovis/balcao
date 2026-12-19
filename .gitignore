@@ -1,0 +1,22 @@
+# Segredos: nunca vão para o Git
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/

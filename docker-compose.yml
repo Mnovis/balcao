@@ -1,0 +1,27 @@
+name: balcao
+
+services:
+
+  # PostgreSQL - banco de dados de todas as empresas
+  postgres:
+    image: postgres:17-alpine
+    container_name: balcao-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Crie o arquivo .env a partir do .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Crie o arquivo .env a partir do .env.example}
+      POSTGRES_DB: ${POSTGRES_DB:?Crie o arquivo .env a partir do .env.example}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# Volume para os dados não sumirem quando o container for recriado
+volumes:
+  postgres-data:
