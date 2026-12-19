@@ -1,6 +1,7 @@
 using Api.Balcao.Infrastructure.Contexts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -21,6 +22,10 @@ namespace Api.Balcao.IntegrationTests
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
             builder.UseSetting("Jwt:Chave", "chave-so-dos-testes-com-mais-de-32-caracteres");
+
+            //Liga os controllers que só existem nos testes (ex.: ModuloDeTesteController)
+            builder.ConfigureTestServices(services =>
+                services.AddControllers().AddApplicationPart(typeof(ApiFixture).Assembly));
         }
 
         public async Task InitializeAsync()

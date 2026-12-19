@@ -20,6 +20,7 @@ namespace Api.Balcao.Infrastructure.Contexts
             //Toda entidade de negócio (que tem TENANT_ID) precisa de uma linha aqui.
             //Um teste de unidade falha se alguma ficar de fora.
             modelBuilder.Entity<Cliente>().HasQueryFilter(c => c.TenantId == TenantIdAtual);
+            modelBuilder.Entity<ModuloAtivo>().HasQueryFilter(m => m.TenantId == TenantIdAtual);
 
             #endregion
         }

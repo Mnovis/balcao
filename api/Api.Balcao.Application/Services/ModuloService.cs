@@ -1,0 +1,67 @@
+using Api.Balcao.Application.DTOs;
+using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Enums;
+using Api.Balcao.Domain.Interfaces;
+using FluentValidation;
+using FluentValidation.Results;
+
+namespace Api.Balcao.Application.Services
+{
+    public class ModuloService(IModuloAtivoRepository moduloAtivoRepository) : IModuloService
+    {
+        //Método para listar todos os módulos com a situação na empresa logada
+        public async Task<List<ModuloResponse>> ObterModulos()
+        {
+            var linhas = await moduloAtivoRepository.ObterTodosAsync();
+
+            //Módulo sem linha no banco está ligado
+            return Enum.GetValues<Modulo>()
+                .Select(modulo => new ModuloResponse(
+                    modulo.ToString(),
+                    linhas.FirstOrDefault(l => l.Modulo == modulo)?.Ativo ?? true))
+                .ToList();
+        }
+
+        //Método para ligar ou desligar um módulo na empresa logada
+        public async Task<ModuloResponse> AlterarModulo(string nomeModulo, ModuloRequest request)
+        {
+            #region Verificar se o módulo existe
+
+            if (!Enum.TryParse<Modulo>(nomeModulo, ignoreCase: true, out var modulo) || !Enum.IsDefined(modulo))
+            {
+                throw new ApplicationException("Módulo não encontrado.");
+            }
+
+            #endregion
+
+            #region Verificar se a requisição diz se o módulo fica ligado
+
+            if (request.ativo is not bool ativo)
+            {
+                throw new ValidationException([new ValidationFailure("ativo", "Informe se o módulo fica ligado (ativo: true ou false).")]);
+            }
+
+            #endregion
+
+            #region Gravar a situação do módulo (cria a linha na primeira vez)
+
+            var moduloAtivo = await moduloAtivoRepository.ObterPorModuloAsync(modulo);
+
+            if (moduloAtivo is null)
+            {
+                await moduloAtivoRepository.InserirAsync(new ModuloAtivo { Modulo = modulo, Ativo = ativo });
+            }
+            else
+            {
+                moduloAtivo.Ativo = ativo;
+                moduloAtivo.DataAtualizacao = DateTime.UtcNow;
+                await moduloAtivoRepository.AtualizarAsync(moduloAtivo);
+            }
+
+            #endregion
+
+            return new ModuloResponse(modulo.ToString(), ativo);
+        }
+    }
+}

@@ -102,6 +102,39 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("EMPRESAS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.ModuloAtivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ATIVO");
+
+                    b.Property<DateTime>("DataAtualizacao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_ATUALIZACAO");
+
+                    b.Property<string>("Modulo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("MODULO");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Modulo")
+                        .IsUnique();
+
+                    b.ToTable("MODULOS_ATIVOS", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Perfil", b =>
                 {
                     b.Property<Guid>("Id")
@@ -217,6 +250,15 @@ namespace Api.Balcao.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.ModuloAtivo", b =>
                 {
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
                         .WithMany()
