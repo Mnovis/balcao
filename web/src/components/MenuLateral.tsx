@@ -14,6 +14,7 @@ type ItemMenu = {
 
 const ITENS: ItemMenu[] = [
   { href: "/clientes", texto: "Clientes" },
+  { href: "/produtos", texto: "Produtos", modulo: "Estoque" },
   { href: "/modulos", texto: "Módulos", soDono: true },
 ];
 
