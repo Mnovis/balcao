@@ -7,8 +7,8 @@ import { type NomeModulo, useAlterarModulo, useModulos } from "@/hooks/useModulo
 import { mensagensDoErro } from "@/lib/api";
 
 const DESCRICOES: Record<NomeModulo, string> = {
-  Pedidos: "Pedidos com itens e status, e orçamentos que viram pedido com um clique.",
-  Estoque: "Produtos, entradas e saídas, baixa automática nas vendas e aviso de estoque baixo.",
+  Pedidos: "Cadastro de produtos, pedidos com itens e status, e orçamentos que viram pedido com um clique.",
+  Estoque: "Saldo dos produtos, entradas e saídas, baixa automática nas vendas e aviso de estoque baixo.",
 };
 
 export function ListaDeModulos({ podeAlterar }: { podeAlterar: boolean }) {

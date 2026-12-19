@@ -36,4 +36,4 @@ async function repassar(request: Request, { params }: RouteContext<"/api/[...cam
   });
 }
 
-export { repassar as GET, repassar as POST, repassar as PUT, repassar as DELETE };
+export { repassar as GET, repassar as POST, repassar as PUT, repassar as PATCH, repassar as DELETE };

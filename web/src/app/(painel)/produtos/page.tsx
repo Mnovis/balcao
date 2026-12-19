@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useModuloLigado } from "@/hooks/useModulos";
 import {
   type Produto,
   type TipoMovimento,
@@ -25,7 +26,7 @@ import { formatarDataHora, formatarMoeda, formatarQuantidade } from "@/lib/forma
 
 export default function ProdutosPage() {
   return (
-    <ExigeModulo modulo="Estoque">
+    <ExigeModulo modulos={["Pedidos", "Estoque"]}>
       <Produtos />
     </ExigeModulo>
   );
@@ -33,6 +34,8 @@ export default function ProdutosPage() {
 
 function Produtos() {
   const produtos = useProdutos();
+  //Sem o módulo Estoque, o produto é só catálogo de venda: sem saldo nem movimentos
+  const comEstoque = useModuloLigado("Estoque");
   const alterarSituacao = useAlterarSituacaoProduto();
   //null: janela fechada; "novo": cadastro; Produto: edição desse produto
   const [editando, setEditando] = useState<Produto | "novo" | null>(null);
@@ -71,7 +74,7 @@ function Produtos() {
               <TableRow>
                 <TableHead>Produto</TableHead>
                 <TableHead className="text-right">Preço</TableHead>
-                <TableHead className="text-right">Saldo</TableHead>
+                {comEstoque && <TableHead className="text-right">Saldo</TableHead>}
                 <TableHead>Situação</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -84,6 +87,7 @@ function Produtos() {
                     {produto.sku && <span className="ml-2 text-xs text-muted-foreground">{produto.sku}</span>}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatarMoeda(produto.preco)}</TableCell>
+                  {comEstoque && (
                   <TableCell className="text-right tabular-nums">
                     {produto.saldo === null ? (
                       <span className="text-muted-foreground">não controla</span>
@@ -98,11 +102,12 @@ function Produtos() {
                       </>
                     )}
                   </TableCell>
+                  )}
                   <TableCell>
                     <Badge variant={produto.ativo ? "secondary" : "outline"}>{produto.ativo ? "Ativo" : "Desativado"}</Badge>
                   </TableCell>
                   <TableCell className="space-x-2 text-right whitespace-nowrap">
-                    {produto.controlaEstoque && (
+                    {comEstoque && produto.controlaEstoque && (
                       <Button variant="outline" size="sm" onClick={() => setEstoqueDe(produto)}>
                         Estoque
                       </Button>

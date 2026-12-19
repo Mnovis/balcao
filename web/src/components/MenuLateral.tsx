@@ -8,13 +8,14 @@ import { cn } from "@/lib/utils";
 type ItemMenu = {
   href: string;
   texto: string;
-  modulo?: NomeModulo; //some do menu quando o módulo está desligado
+  modulos?: NomeModulo[]; //some do menu quando todos estes módulos estão desligados
   soDono?: boolean;
 };
 
 const ITENS: ItemMenu[] = [
   { href: "/clientes", texto: "Clientes" },
-  { href: "/produtos", texto: "Produtos", modulo: "Estoque" },
+  { href: "/pedidos", texto: "Pedidos", modulos: ["Pedidos"] },
+  { href: "/produtos", texto: "Produtos", modulos: ["Pedidos", "Estoque"] },
   { href: "/modulos", texto: "Módulos", soDono: true },
 ];
 
@@ -26,7 +27,7 @@ export function MenuLateral({ perfil }: { perfil?: string }) {
   const visiveis = ITENS.filter(
     (item) =>
       (!item.soDono || perfil === "Dono") &&
-      (!item.modulo || modulos.data?.find((m) => m.modulo === item.modulo)?.ativo),
+      (!item.modulos || modulos.data?.some((m) => item.modulos?.includes(m.modulo) && m.ativo)),
   );
 
   return (
