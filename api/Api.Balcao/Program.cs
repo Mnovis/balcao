@@ -56,6 +56,7 @@ builder.Services.AddScoped<IContaService, ContaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IModuloService, ModuloService>();
+builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<DadosDeExemplo>();
 
 //Repositórios
@@ -64,6 +65,7 @@ builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
 builder.Services.AddScoped<IPerfilRepository, PerfilRepository>();
 builder.Services.AddScoped<IModuloAtivoRepository, ModuloAtivoRepository>();
+builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
 
 #endregion
 

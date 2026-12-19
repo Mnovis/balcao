@@ -173,6 +173,71 @@ namespace Api.Balcao.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Produto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ATIVO");
+
+                    b.Property<bool>("ControlaEstoque")
+                        .HasColumnType("boolean")
+                        .HasColumnName("CONTROLA_ESTOQUE");
+
+                    b.Property<decimal?>("Custo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("CUSTO");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<decimal>("EstoqueMinimo")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("ESTOQUE_MINIMO");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("NOME");
+
+                    b.Property<decimal>("Preco")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("PRECO");
+
+                    b.Property<string>("Sku")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("SKU");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<string>("Unidade")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("UNIDADE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Nome");
+
+                    b.HasIndex("TenantId", "Sku")
+                        .IsUnique();
+
+                    b.ToTable("PRODUTOS", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -259,6 +324,15 @@ namespace Api.Balcao.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.ModuloAtivo", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Produto", b =>
                 {
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
                         .WithMany()

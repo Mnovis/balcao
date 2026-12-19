@@ -27,5 +27,15 @@ namespace Api.Balcao.UnitTests
             .RuleFor(c => c.Email, f => f.Internet.Email())
             .RuleFor(c => c.Observacoes, f => f.Lorem.Sentence())
             .Generate();
+
+        public static Produto Produto() => new Faker<Produto>("pt_BR")
+            .RuleFor(p => p.Nome, f => f.Commerce.ProductName())
+            .RuleFor(p => p.Sku, f => f.Random.Replace("???-####"))
+            .RuleFor(p => p.Preco, f => Math.Round(f.Random.Decimal(1, 500), 2))
+            .RuleFor(p => p.Custo, f => Math.Round(f.Random.Decimal(0, 200), 2))
+            .RuleFor(p => p.Unidade, f => f.PickRandom("un", "kg", "saco"))
+            .RuleFor(p => p.EstoqueMinimo, f => f.Random.Int(0, 20))
+            .RuleFor(p => p.ControlaEstoque, true)
+            .Generate();
     }
 }

@@ -21,6 +21,7 @@ namespace Api.Balcao.Infrastructure.Contexts
             //Um teste de unidade falha se alguma ficar de fora.
             modelBuilder.Entity<Cliente>().HasQueryFilter(c => c.TenantId == TenantIdAtual);
             modelBuilder.Entity<ModuloAtivo>().HasQueryFilter(m => m.TenantId == TenantIdAtual);
+            modelBuilder.Entity<Produto>().HasQueryFilter(p => p.TenantId == TenantIdAtual);
 
             #endregion
         }
