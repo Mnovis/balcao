@@ -45,3 +45,8 @@ export async function chamarApi<T>(url: string, metodo = "GET", dados?: unknown)
 
   return (await resposta.json()) as T;
 }
+
+//Mensagens para a tela a partir de qualquer erro: as da API, ou uma genérica se a rede falhou
+export function mensagensDoErro(erro: Error): string[] {
+  return erro instanceof ErroDaApi ? erro.mensagens : ["Não foi possível falar com o servidor. Tente novamente."];
+}

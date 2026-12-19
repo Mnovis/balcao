@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { type Cliente, useClientes, useExcluirCliente, useSalvarCliente } from "@/hooks/useClientes";
-import { ErroDaApi } from "@/lib/api";
+import { mensagensDoErro } from "@/lib/api";
 import { formatarData } from "@/lib/formatar";
 
 export default function ClientesPage() {
@@ -37,7 +37,7 @@ export default function ClientesPage() {
       </div>
 
       {clientes.isPending && <p className="text-muted-foreground">Carregando...</p>}
-      {clientes.isError && <ListaDeErros erros={mensagens(clientes.error)} />}
+      {clientes.isError && <ListaDeErros erros={mensagensDoErro(clientes.error)} />}
 
       {clientes.data && clientes.data.length === 0 && (
         <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
@@ -144,7 +144,7 @@ function FormularioCliente({ cliente, aoSalvar }: { cliente: Cliente | null; aoS
         <Textarea id="observacoes" name="observacoes" maxLength={1000} defaultValue={cliente?.observacoes ?? ""} />
       </div>
 
-      {salvar.isError && <ListaDeErros erros={mensagens(salvar.error)} />}
+      {salvar.isError && <ListaDeErros erros={mensagensDoErro(salvar.error)} />}
 
       <DialogFooter>
         <Button type="submit" disabled={salvar.isPending}>
@@ -165,7 +165,7 @@ function ConfirmarExclusao({ cliente, aoFechar }: { cliente: Cliente | null; aoF
         toast.success("Cliente excluído.");
         aoFechar();
       },
-      onError: (erro) => toast.error(mensagens(erro).join(" ")),
+      onError: (erro) => toast.error(mensagensDoErro(erro).join(" ")),
     });
   }
 
@@ -187,8 +187,4 @@ function ConfirmarExclusao({ cliente, aoFechar }: { cliente: Cliente | null; aoF
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-function mensagens(erro: Error): string[] {
-  return erro instanceof ErroDaApi ? erro.mensagens : ["Não foi possível falar com o servidor. Tente novamente."];
 }

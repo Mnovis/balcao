@@ -1,0 +1,52 @@
+"use client";
+
+import { toast } from "sonner";
+import { ListaDeErros } from "@/components/ListaDeErros";
+import { Switch } from "@/components/ui/switch";
+import { type NomeModulo, useAlterarModulo, useModulos } from "@/hooks/useModulos";
+import { mensagensDoErro } from "@/lib/api";
+
+const DESCRICOES: Record<NomeModulo, string> = {
+  Pedidos: "Pedidos com itens e status, e orçamentos que viram pedido com um clique.",
+  Estoque: "Produtos, entradas e saídas, baixa automática nas vendas e aviso de estoque baixo.",
+};
+
+export function ListaDeModulos({ podeAlterar }: { podeAlterar: boolean }) {
+  const modulos = useModulos();
+  const alterar = useAlterarModulo();
+
+  function alternar(modulo: NomeModulo, ativo: boolean) {
+    alterar.mutate(
+      { modulo, ativo },
+      {
+        onSuccess: () => toast.success(`${modulo} ${ativo ? "ligado" : "desligado"}.`),
+        onError: (erro) => toast.error(mensagensDoErro(erro).join(" ")),
+      },
+    );
+  }
+
+  if (modulos.isPending) return <p className="text-muted-foreground">Carregando...</p>;
+  if (modulos.isError) return <ListaDeErros erros={mensagensDoErro(modulos.error)} />;
+
+  return (
+    <div className="space-y-3">
+      {!podeAlterar && (
+        <p className="rounded-md bg-muted px-3 py-2 text-sm">Só o Dono da empresa liga e desliga módulos.</p>
+      )}
+      {modulos.data.map(({ modulo, ativo }) => (
+        <label key={modulo} className="flex items-center justify-between gap-4 rounded-lg border p-4">
+          <span>
+            <span className="block font-medium">{modulo}</span>
+            <span className="block text-sm text-muted-foreground">{DESCRICOES[modulo]}</span>
+          </span>
+          <Switch
+            checked={ativo}
+            onCheckedChange={(ligado) => alternar(modulo, ligado)}
+            disabled={!podeAlterar || alterar.isPending}
+            aria-label={`${ativo ? "Desligar" : "Ligar"} ${modulo}`}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
