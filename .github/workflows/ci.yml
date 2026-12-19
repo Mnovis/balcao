@@ -1,0 +1,58 @@
+# Integração contínua: compila e testa a API e o front em todo push na main e em todo pull request.
+# Se algo quebrar, o commit ou o pull request fica marcado em vermelho no GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Instala o mesmo SDK fixado no global.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar pacotes
+        run: dotnet restore api/Api.Balcao.slnx
+
+      - name: Compilar
+        run: dotnet build api/Api.Balcao.slnx -c Release --no-restore
+
+      # Os testes de integração sobem um PostgreSQL com Testcontainers:
+      # as máquinas do GitHub já vêm com Docker
+      - name: Testar
+        run: dotnet test api/Api.Balcao.slnx -c Release --no-build
+
+  web:
+    name: Front (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
