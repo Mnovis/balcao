@@ -38,7 +38,8 @@ namespace Api.Balcao.Infrastructure.Contexts
 
         /// <summary>
         /// Registro novo recebe o TenantId da empresa logada; registro alterado nunca troca de empresa.
-        /// O valor vem do token, nunca do front.
+        /// O valor vem do token, nunca do front. Sem token (dados de exemplo, tarefas em segundo plano),
+        /// o código do servidor precisa informar o TenantId; se não informar, a gravação é recusada.
         /// </summary>
         private void PreencherTenantId()
         {
@@ -48,8 +49,12 @@ namespace Api.Balcao.Infrastructure.Contexts
 
                 if (entry.State == EntityState.Added)
                 {
-                    entry.Property("TenantId").CurrentValue = TenantIdAtual
-                        ?? throw new InvalidOperationException("Não há empresa no token para gravar este registro.");
+                    var tenantId = entry.Property("TenantId");
+
+                    if (TenantIdAtual is not null)
+                        tenantId.CurrentValue = TenantIdAtual; //com login, vale sempre a empresa do token
+                    else if (tenantId.CurrentValue is not Guid valor || valor == Guid.Empty)
+                        throw new InvalidOperationException("Não há empresa no token para gravar este registro.");
                 }
                 else if (entry.State == EntityState.Modified)
                 {

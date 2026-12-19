@@ -55,6 +55,7 @@ builder.Services.AddScoped<ITenantAtual, TenantAtual>();
 builder.Services.AddScoped<IContaService, ContaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<DadosDeExemplo>();
 
 //Repositórios
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
@@ -99,6 +100,27 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddHealthChecks().AddDbContextCheck<DataContext>("banco");
 
 var app = builder.Build();
+
+#region Banco na subida (ligado só no docker compose)
+
+using (var scope = app.Services.CreateScope())
+{
+    //Cria ou atualiza as tabelas, como o "dotnet ef database update"
+    if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsAoIniciar"))
+    {
+        await scope.ServiceProvider.GetRequiredService<DataContext>().Database.MigrateAsync();
+    }
+
+    //Empresas de exemplo do portfólio, só com o banco vazio
+    if (app.Configuration.GetValue<bool>("Banco:CriarDadosDeExemplo"))
+    {
+        var senha = app.Configuration["Banco:SenhaDosExemplos"]
+            ?? throw new InvalidOperationException("Configure Banco:SenhaDosExemplos para criar os dados de exemplo.");
+        await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarAsync(senha);
+    }
+}
+
+#endregion
 
 //Erro não previsto: registra no log e devolve 500 sem mostrar detalhes da exceção
 app.UseExceptionHandler(appErro => appErro.Run(async context =>

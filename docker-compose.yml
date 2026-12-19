@@ -22,6 +22,38 @@ services:
       retries: 5
       start_period: 10s
 
+  # API ASP.NET Core - aplica as migrations e cria os dados de exemplo ao subir
+  api:
+    build:
+      context: ./api                        # a pasta inteira, porque a API depende dos outros projetos
+      dockerfile: Api.Balcao/Dockerfile
+    container_name: balcao-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy   # só sobe quando o banco já responde
+    environment:
+      # Dentro do Docker, o banco é encontrado pelo nome do serviço ("postgres"), não por localhost
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Jwt__Chave: ${JWT_CHAVE:?Crie o arquivo .env a partir do .env.example}
+      Banco__AplicarMigrationsAoIniciar: "true"
+      Banco__CriarDadosDeExemplo: "true"
+      Banco__SenhaDosExemplos: ${SENHA_DOS_EXEMPLOS:?Crie o arquivo .env a partir do .env.example}
+    ports:
+      - "8080:8080"
+
+  # Front Next.js - fala com a API pela rede interna do Docker
+  web:
+    build: ./web
+    container_name: balcao-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "3000:3000"
+
 # Volume para os dados não sumirem quando o container for recriado
 volumes:
   postgres-data:

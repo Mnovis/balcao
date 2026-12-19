@@ -1,0 +1,87 @@
+using Api.Balcao.Application.DTOs;
+using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Domain.Entities;
+using Api.Balcao.Infrastructure.Contexts;
+using Microsoft.EntityFrameworkCore;
+
+namespace Api.Balcao.Application.Services
+{
+    /// <summary>
+    /// Cria as quatro empresas de exemplo do portfólio, cada uma com o seu Dono e os seus clientes.
+    /// Só roda com o banco vazio e quando a configuração Banco:CriarDadosDeExemplo estiver ligada.
+    /// </summary>
+    public class DadosDeExemplo(IContaService contaService, DataContext dataContext)
+    {
+        private record Exemplo(string Empresa, string Segmento, string Dono, string Email, string[] Clientes);
+
+        private static readonly Exemplo[] Empresas =
+        [
+            new("Tijolo", "Hamburgueria", "Rafael Tijolo", "dono@tijolo.test",
+            [
+                "Ana Souza;(21) 98123-4501;ana.souza@email.test;Sem cebola no lanche",
+                "Bruno Lima;(21) 98123-4502;;Pede sempre o combo duplo",
+                "Carla Mendes;(21) 98123-4503;carla.mendes@email.test;",
+                "Diego Rocha;(21) 98123-4504;;Retira no balcão",
+                "Elisa Martins;(21) 98123-4505;elisa.martins@email.test;Alergia a amendoim",
+                "Fábio Nunes;(21) 98123-4506;;",
+            ]),
+            new("Anilha", "Academia", "Juliana Anilha", "dona@anilha.test",
+            [
+                "Gabriel Alves;(21) 99234-5601;gabriel.alves@email.test;Treino de força, manhã",
+                "Helena Duarte;(21) 99234-5602;helena.duarte@email.test;Pilates às terças e quintas",
+                "Igor Pacheco;(21) 99234-5603;;Plano anual",
+                "Joana Freitas;(21) 99234-5604;joana.freitas@email.test;",
+                "Lucas Barros;(21) 99234-5605;;Recuperação de lesão no joelho",
+                "Marina Teixeira;(21) 99234-5606;marina.teixeira@email.test;Turma das 19h",
+                "Nicolas Prado;(21) 99234-5607;;",
+            ]),
+            new("Prumo Materiais de Construção", "Material de construção", "Sérgio Prumo", "dono@prumo.test",
+            [
+                "Construtora Viga Forte;(21) 3456-7801;compras@vigaforte.test;Faturamento em 30 dias",
+                "Otávio Ribeiro;(21) 98345-6702;;Reforma da cozinha",
+                "Patrícia Gomes;(21) 98345-6703;patricia.gomes@email.test;Entrega só pela manhã",
+                "Roberto Pedreiro;(21) 98345-6704;;Indica clientes",
+                "Simone Azevedo;(21) 98345-6705;simone.azevedo@email.test;",
+            ]),
+            new("Chave Certa Imóveis", "Imobiliária", "Laura Chave", "dona@chavecerta.test",
+            [
+                "Tiago Moreira;(21) 99456-7801;tiago.moreira@email.test;Procura 2 quartos na Tijuca",
+                "Úrsula Campos;(21) 99456-7802;;Quer vender apartamento em Botafogo",
+                "Vinícius Cardoso;(21) 99456-7803;vinicius.cardoso@email.test;Aluguel até R$ 3.000",
+                "Wanda Lopes;(21) 99456-7804;wanda.lopes@email.test;Visita marcada aos sábados",
+                "Yuri Castro;(21) 99456-7805;;",
+                "Zélia Fonseca;(21) 99456-7806;zelia.fonseca@email.test;Casa com quintal",
+            ]),
+        ];
+
+        public async Task CriarAsync(string senha)
+        {
+            //Banco com qualquer empresa já cadastrada: não mexe em nada
+            if (await dataContext.Set<Empresa>().AnyAsync()) return;
+
+            foreach (var exemplo in Empresas)
+            {
+                //Usa o mesmo caminho do cadastro real: validação, slug e senha com hash
+                var conta = await contaService.CriarConta(
+                    new CriarContaRequest(exemplo.Empresa, exemplo.Segmento, exemplo.Dono, exemplo.Email, senha));
+
+                foreach (var linha in exemplo.Clientes)
+                {
+                    var campos = linha.Split(';');
+
+                    //Sem login, o TenantId precisa ser informado pelo código do servidor
+                    dataContext.Add(new Cliente
+                    {
+                        TenantId = conta.empresaId,
+                        Nome = campos[0],
+                        Telefone = campos[1],
+                        Email = campos[2] == "" ? null : campos[2],
+                        Observacoes = campos[3] == "" ? null : campos[3],
+                    });
+                }
+            }
+
+            await dataContext.SaveChangesAsync();
+        }
+    }
+}
