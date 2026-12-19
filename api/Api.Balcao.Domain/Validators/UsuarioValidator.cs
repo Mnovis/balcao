@@ -7,14 +7,17 @@ namespace Api.Balcao.Domain.Validators
     {
         public UsuarioValidator()
         {
+            //Para no primeiro erro de cada campo: uma mensagem por campo
+            RuleLevelCascadeMode = CascadeMode.Stop;
+
             RuleFor(u => u.Nome)
                 .NotEmpty().WithMessage("Informe o nome do usuário.")
-                .MinimumLength(3).WithMessage("Informe no mínimo 3 caracteres.")
-                .MaximumLength(150).WithMessage("Informe no máximo 150 caracteres.");
+                .MinimumLength(3).WithMessage("O nome do usuário deve ter no mínimo 3 caracteres.")
+                .MaximumLength(150).WithMessage("O nome do usuário deve ter no máximo 150 caracteres.");
 
             RuleFor(u => u.Email)
                 .NotEmpty().WithMessage("Informe o email do usuário.")
-                .MaximumLength(150).WithMessage("Informe no máximo 150 caracteres.")
+                .MaximumLength(150).WithMessage("O email deve ter no máximo 150 caracteres.")
                 .EmailAddress().WithMessage("Informe um endereço de email válido.");
 
             RuleFor(u => u.Senha)

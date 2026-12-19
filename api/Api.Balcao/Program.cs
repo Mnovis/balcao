@@ -1,13 +1,23 @@
+using Api.Balcao.Application.Helpers;
+using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Application.Services;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
 using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+//Campos que faltam no JSON chegam vazios e são validados pelo FluentValidation,
+//com as mensagens em português, em vez da validação automática do ASP.NET
+builder.Services.AddControllers(options =>
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 builder.Services.AddOpenApi();
 
 #region Injeções de dependência
@@ -21,6 +31,10 @@ builder.Services.AddDbContext<DataContext>(options => options.UseNpgsql(connecti
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantAtual, TenantAtual>();
 
+//Services
+builder.Services.AddScoped<IContaService, ContaService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+
 //Repositórios
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -29,10 +43,51 @@ builder.Services.AddScoped<IPerfilRepository, PerfilRepository>();
 
 #endregion
 
+#region Autenticação JWT
+
+//Chave, emissor e validade do token: a chave fica no appsettings.Development.json (fora do Git)
+var jwtChave = builder.Configuration["Jwt:Chave"];
+if (string.IsNullOrWhiteSpace(jwtChave) || jwtChave.Length < 32)
+    throw new InvalidOperationException("Configure Jwt:Chave com pelo menos 32 caracteres (veja o appsettings.Development.example.json).");
+var jwtEmissor = builder.Configuration["Jwt:Emissor"] ?? "Api.Balcao";
+var jwtExpiracaoEmHoras = builder.Configuration.GetValue("Jwt:ExpiracaoEmHoras", 1);
+
+builder.Services.AddSingleton(new JwtTokenHelper(jwtChave, jwtEmissor, jwtExpiracaoEmHoras));
+
+//Validação do token recebido no cabeçalho Authorization: Bearer <token>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtEmissor,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            RequireExpirationTime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtChave)),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+#endregion
+
 //Registrar o serviço de HealthCheck do ASP.NET, conferindo também o banco
 builder.Services.AddHealthChecks().AddDbContextCheck<DataContext>("banco");
 
 var app = builder.Build();
+
+//Erro não previsto: registra no log e devolve 500 sem mostrar detalhes da exceção
+app.UseExceptionHandler(appErro => appErro.Run(async context =>
+{
+    var erro = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+    app.Logger.LogError(erro, "Erro não tratado em {Caminho}", context.Request.Path);
+
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(new { mensagem = "Não foi possível concluir a operação. Tente novamente." });
+}));
 
 //Documentação da API: o JSON do OpenAPI e a tela do Scalar.
 //Fica fora do "if IsDevelopment" para funcionar também no Docker.
@@ -43,6 +98,7 @@ app.MapScalarApiReference(options =>
     options.WithTheme(ScalarTheme.BluePlanet);
 });
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
