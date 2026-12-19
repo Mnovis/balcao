@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using System.Text;
 
@@ -18,7 +19,26 @@ var builder = WebApplication.CreateBuilder(args);
 //com as mensagens em português, em vez da validação automática do ASP.NET
 builder.Services.AddControllers(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
-builder.Services.AddOpenApi();
+//Documentação OpenAPI com o botão de autenticação: cole o accessToken e o Scalar
+//manda "Authorization: Bearer <token>" nas chamadas protegidas
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Cole o accessToken recebido em POST /api/v1/usuarios/autenticar"
+        };
+        document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
+
+        return Task.CompletedTask;
+    });
+});
 
 #region Injeções de dependência
 
@@ -34,6 +54,7 @@ builder.Services.AddScoped<ITenantAtual, TenantAtual>();
 //Services
 builder.Services.AddScoped<IContaService, ContaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
 
 //Repositórios
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
