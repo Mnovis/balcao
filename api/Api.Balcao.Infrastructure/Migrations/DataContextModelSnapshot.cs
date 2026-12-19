@@ -135,6 +135,54 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("MODULOS_ATIVOS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.MovimentoEstoque", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("MOTIVO");
+
+                    b.Property<Guid?>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("PEDIDO_ID");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("PRODUTO_ID");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("QUANTIDADE");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("TIPO");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProdutoId");
+
+                    b.HasIndex("TenantId", "ProdutoId", "DataCadastro");
+
+                    b.ToTable("MOVIMENTOS_ESTOQUE", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Perfil", b =>
                 {
                     b.Property<Guid>("Id")
@@ -325,6 +373,21 @@ namespace Api.Balcao.Infrastructure.Migrations
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.ModuloAtivo", b =>
                 {
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.MovimentoEstoque", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

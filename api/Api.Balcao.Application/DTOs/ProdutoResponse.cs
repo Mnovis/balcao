@@ -10,6 +10,8 @@ namespace Api.Balcao.Application.DTOs
             decimal estoqueMinimo,
             bool controlaEstoque,
             bool ativo,
-            DateTime dataCadastro
+            DateTime dataCadastro,
+            decimal? saldo, //nulo quando o produto não controla estoque
+            bool estoqueBaixo //saldo igual ou abaixo do estoque mínimo
         );
 }

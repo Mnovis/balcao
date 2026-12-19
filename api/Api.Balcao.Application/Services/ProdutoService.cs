@@ -9,7 +9,9 @@ using FluentValidation;
 namespace Api.Balcao.Application.Services
 {
     //Nenhum método aqui trata de empresa: o filtro global e o SaveChanges do DataContext cuidam disso
-    public class ProdutoService(IProdutoRepository produtoRepository) : IProdutoService
+    public class ProdutoService(
+        IProdutoRepository produtoRepository,
+        IMovimentoEstoqueRepository movimentoRepository) : IProdutoService
     {
         public async Task<ProdutoResponse> CriarProduto(ProdutoRequest request)
         {
@@ -19,7 +21,7 @@ namespace Api.Balcao.Application.Services
 
             await produtoRepository.InserirAsync(produto);
 
-            return ConverterParaResponse(produto);
+            return ConverterParaResponse(produto, await movimentoRepository.ObterSaldoAsync(produto.Id));
         }
 
         public async Task<ProdutoResponse> AtualizarProduto(Guid id, ProdutoRequest request)
@@ -30,7 +32,7 @@ namespace Api.Balcao.Application.Services
 
             await produtoRepository.AtualizarAsync(produto);
 
-            return ConverterParaResponse(produto);
+            return ConverterParaResponse(produto, await movimentoRepository.ObterSaldoAsync(produto.Id));
         }
 
         //Desativar tira o produto das vendas novas sem apagar o histórico
@@ -41,18 +43,21 @@ namespace Api.Balcao.Application.Services
 
             await produtoRepository.AtualizarAsync(produto);
 
-            return ConverterParaResponse(produto);
+            return ConverterParaResponse(produto, await movimentoRepository.ObterSaldoAsync(produto.Id));
         }
 
         public async Task<ProdutoResponse> ObterProdutoPorId(Guid id)
         {
-            return ConverterParaResponse(await ObterProdutoOuErro(id));
+            var produto = await ObterProdutoOuErro(id);
+            return ConverterParaResponse(produto, await movimentoRepository.ObterSaldoAsync(produto.Id));
         }
 
         public async Task<List<ProdutoResponse>> ObterTodosProdutos()
         {
             var produtos = await produtoRepository.ObterTodosAsync();
-            return produtos.Select(ConverterParaResponse).ToList();
+            var saldos = await movimentoRepository.ObterSaldosAsync();
+
+            return produtos.Select(p => ConverterParaResponse(p, saldos.GetValueOrDefault(p.Id))).ToList();
         }
 
         #region Métodos auxiliares
@@ -93,8 +98,11 @@ namespace Api.Balcao.Application.Services
             }
         }
 
-        private static ProdutoResponse ConverterParaResponse(Produto produto)
+        private static ProdutoResponse ConverterParaResponse(Produto produto, decimal saldo)
         {
+            //Produto que não controla estoque (lanche feito na hora) não tem saldo nem aviso
+            var saldoDoProduto = produto.ControlaEstoque ? saldo : (decimal?)null;
+
             return new ProdutoResponse(
                     produto.Id,
                     produto.Nome,
@@ -105,7 +113,9 @@ namespace Api.Balcao.Application.Services
                     produto.EstoqueMinimo,
                     produto.ControlaEstoque,
                     produto.Ativo,
-                    produto.DataCadastro
+                    produto.DataCadastro,
+                    saldoDoProduto,
+                    saldoDoProduto <= produto.EstoqueMinimo
                 );
         }
 

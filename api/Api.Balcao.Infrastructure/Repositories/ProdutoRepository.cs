@@ -39,5 +39,12 @@ namespace Api.Balcao.Infrastructure.Repositories
             return await dataContext.Set<Produto>()
                 .AnyAsync(p => p.Sku == sku && p.Id != idIgnorado);
         }
+
+        //Trava a linha do produto até o fim da transação (SELECT ... FOR UPDATE do PostgreSQL).
+        //Uma segunda venda do mesmo produto espera aqui, e só lê o saldo depois que a primeira gravou.
+        public async Task TravarAsync(Guid id)
+        {
+            await dataContext.Database.ExecuteSqlAsync($"SELECT 1 FROM \"PRODUTOS\" WHERE \"ID\" = {id} FOR UPDATE");
+        }
     }
 }
