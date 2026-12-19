@@ -8,6 +8,7 @@ namespace Api.Balcao.Domain.Interfaces
 
         Task InserirAsync(MovimentoEstoque movimento);
         Task<List<MovimentoEstoque>> ObterPorProdutoAsync(Guid produtoId);
+        Task<List<MovimentoEstoque>> ObterPorPedidoAsync(Guid pedidoId);
         Task<decimal> ObterSaldoAsync(Guid produtoId);
         Task<Dictionary<Guid, decimal>> ObterSaldosAsync();
 

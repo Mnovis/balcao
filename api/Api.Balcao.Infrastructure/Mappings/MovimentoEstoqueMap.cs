@@ -19,7 +19,6 @@ namespace Api.Balcao.Infrastructure.Mappings
             //3 casas: 1,5 kg de carne e 10 sacos de cimento cabem no mesmo campo
             builder.Property(m => m.Quantidade).HasColumnName("QUANTIDADE").HasPrecision(12, 3).IsRequired();
             builder.Property(m => m.Motivo).HasColumnName("MOTIVO").HasMaxLength(200);
-            //A chave estrangeira para PEDIDOS entra junto com a tabela de pedidos
             builder.Property(m => m.PedidoId).HasColumnName("PEDIDO_ID");
             builder.Property(m => m.DataCadastro).HasColumnName("DATA_CADASTRO").IsRequired();
 
@@ -34,6 +33,11 @@ namespace Api.Balcao.Infrastructure.Mappings
             builder.HasOne<Produto>()
                 .WithMany()
                 .HasForeignKey(m => m.ProdutoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<Pedido>()
+                .WithMany()
+                .HasForeignKey(m => m.PedidoId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

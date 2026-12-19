@@ -1,5 +1,6 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +54,10 @@ namespace Api.Balcao.Controllers
                 var response = await clienteService.ExcluirCliente(id);
 
                 return Ok(response); //HTTP OK (200)
+            }
+            catch (ConflitoException e)
+            {
+                return StatusCode(409, new { mensagem = e.Message }); //HTTP CONFLICT (409)
             }
             catch (ApplicationException e)
             {

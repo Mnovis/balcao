@@ -1,6 +1,7 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Exceptions;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Domain.Validators;
 using FluentValidation;
@@ -9,7 +10,9 @@ namespace Api.Balcao.Application.Services
 {
     //Nenhum método aqui trata de empresa: o filtro global e o SaveChanges do DataContext cuidam disso.
     //Cliente de outra empresa simplesmente "não existe" para quem está logado.
-    public class ClienteService(IClienteRepository clienteRepository) : IClienteService
+    public class ClienteService(
+        IClienteRepository clienteRepository,
+        IPedidoRepository pedidoRepository) : IClienteService
     {
         public async Task<ClienteResponse> CriarCliente(ClienteRequest request)
         {
@@ -36,6 +39,12 @@ namespace Api.Balcao.Application.Services
         public async Task<ClienteResponse> ExcluirCliente(Guid id)
         {
             var cliente = await ObterClienteOuErro(id);
+
+            //Pedidos antigos apontam para o cliente: apagar quebraria o histórico
+            if (await pedidoRepository.ExisteDoClienteAsync(cliente.Id))
+            {
+                throw new ConflitoException("Este cliente tem pedidos ou orçamentos e não pode ser excluído.");
+            }
 
             await clienteRepository.ExcluirAsync(cliente);
 

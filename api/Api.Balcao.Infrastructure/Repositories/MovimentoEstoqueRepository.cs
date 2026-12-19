@@ -22,6 +22,13 @@ namespace Api.Balcao.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<MovimentoEstoque>> ObterPorPedidoAsync(Guid pedidoId)
+        {
+            return await dataContext.Set<MovimentoEstoque>()
+                .Where(m => m.PedidoId == pedidoId)
+                .ToListAsync();
+        }
+
         //Saldo = soma das quantidades (entradas positivas, saídas negativas)
         public async Task<decimal> ObterSaldoAsync(Guid produtoId)
         {

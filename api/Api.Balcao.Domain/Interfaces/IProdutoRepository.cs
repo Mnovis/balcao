@@ -12,6 +12,7 @@ namespace Api.Balcao.Domain.Interfaces
         Task<Produto?> ObterPorIdAsync(Guid id);
         Task<bool> ExisteSkuAsync(string sku, Guid idIgnorado);
         Task TravarAsync(Guid id);
+        Task<List<Produto>> ObterPorIdsAsync(IEnumerable<Guid> ids);
 
         #endregion
     }

@@ -38,5 +38,12 @@ namespace Api.Balcao.Infrastructure.Repositories
             return await dataContext.Set<Cliente>()
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
+
+        public async Task<List<Cliente>> ObterPorIdsAsync(IEnumerable<Guid> ids)
+        {
+            return await dataContext.Set<Cliente>()
+                .Where(c => ids.Contains(c.Id))
+                .ToListAsync();
+        }
     }
 }

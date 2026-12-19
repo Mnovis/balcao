@@ -46,5 +46,12 @@ namespace Api.Balcao.Infrastructure.Repositories
         {
             await dataContext.Database.ExecuteSqlAsync($"SELECT 1 FROM \"PRODUTOS\" WHERE \"ID\" = {id} FOR UPDATE");
         }
+
+        public async Task<List<Produto>> ObterPorIdsAsync(IEnumerable<Guid> ids)
+        {
+            return await dataContext.Set<Produto>()
+                .Where(p => ids.Contains(p.Id))
+                .ToListAsync();
+        }
     }
 }
