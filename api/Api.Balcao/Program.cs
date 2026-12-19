@@ -128,3 +128,6 @@ app.MapControllers();
 app.MapHealthChecks("/api/health");
 
 app.Run();
+
+//Deixa a classe Program visível para o WebApplicationFactory dos testes de integração
+public partial class Program;
