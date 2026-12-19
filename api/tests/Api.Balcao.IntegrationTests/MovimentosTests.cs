@@ -106,6 +106,17 @@ namespace Api.Balcao.IntegrationTests
         }
 
         [Fact]
+        public async Task EstoqueDesligadoBloqueiaMovimentos()
+        {
+            var empresa = await CriarEmpresaELogarAsync(api, "Loja Estoque Desligado");
+            var id = await CriarProdutoAsync(empresa);
+            (await empresa.PutAsJsonAsync("/api/v1/modulos/estoque", new { ativo = false })).EnsureSuccessStatusCode();
+
+            (await LancarAsync(empresa, id, "Entrada", 5, null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await empresa.GetAsync($"/api/v1/produtos/{id}/movimentos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        [Fact]
         public async Task TipoInvalidoRetorna400()
         {
             var empresa = await CriarEmpresaELogarAsync(api, "Loja Tipo Errado");

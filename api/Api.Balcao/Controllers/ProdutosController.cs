@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Api.Balcao.Controllers
 {
     [Authorize] //Só com token: sem ele a resposta é 401
-    [ModuloAtivo(Modulo.Estoque)] //Estoque desligado: 403 em todos os métodos
+    [ModuloAtivo(Modulo.Estoque, Modulo.Pedidos)] //Produtos servem ao estoque e aos pedidos: 403 só com os dois desligados
     [Route("api/v1/produtos")]
     [ApiController]
     public class ProdutosController(IProdutoService produtoService) : ControllerBase

@@ -104,13 +104,19 @@ namespace Api.Balcao.IntegrationTests
         }
 
         [Fact]
-        public async Task EstoqueDesligadoBloqueiaProdutos()
+        public async Task ProdutosSoSaoBloqueadosComEstoqueEPedidosDesligados()
         {
             var empresa = await CriarEmpresaELogarAsync(api, "Sem Estoque");
-            (await empresa.PutAsJsonAsync("/api/v1/modulos/estoque", new { ativo = false })).EnsureSuccessStatusCode();
 
-            (await empresa.GetAsync("/api/v1/produtos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-            (await empresa.PostAsJsonAsync("/api/v1/produtos", Pao())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            //Só Pedidos ligado: a lanchonete ainda cadastra os lanches que vende
+            (await empresa.PutAsJsonAsync("/api/v1/modulos/estoque", new { ativo = false })).EnsureSuccessStatusCode();
+            (await empresa.PostAsJsonAsync("/api/v1/produtos", Pao())).StatusCode.Should().Be(HttpStatusCode.Created);
+
+            (await empresa.PutAsJsonAsync("/api/v1/modulos/pedidos", new { ativo = false })).EnsureSuccessStatusCode();
+            var bloqueada = await empresa.GetAsync("/api/v1/produtos");
+            bloqueada.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await bloqueada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensagem").GetString()
+                .Should().Be("Os módulos Estoque e Pedidos estão desligados para esta empresa.");
         }
     }
 }
