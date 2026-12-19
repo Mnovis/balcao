@@ -26,7 +26,13 @@ namespace Api.Balcao.IntegrationTests
             });
             criar.EnsureSuccessStatusCode();
 
-            var login = await http.PostAsJsonAsync("/api/v1/usuarios/autenticar", new { email, senha = Senha });
+            return await LogarAsync(api, email, Senha);
+        }
+
+        public static async Task<HttpClient> LogarAsync(ApiFixture api, string email, string senha)
+        {
+            var http = api.CreateClient();
+            var login = await http.PostAsJsonAsync("/api/v1/usuarios/autenticar", new { email, senha });
             login.EnsureSuccessStatusCode();
             var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
 

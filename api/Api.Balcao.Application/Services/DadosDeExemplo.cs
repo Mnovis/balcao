@@ -10,7 +10,7 @@ namespace Api.Balcao.Application.Services
     /// Cria as quatro empresas de exemplo do portfólio, cada uma com o seu Dono e os seus clientes.
     /// Só roda com o banco vazio e quando a configuração Banco:CriarDadosDeExemplo estiver ligada.
     /// </summary>
-    public class DadosDeExemplo(IContaService contaService, DataContext dataContext)
+    public partial class DadosDeExemplo(IContaService contaService, DataContext dataContext)
     {
         private record Exemplo(string Empresa, string Segmento, string Dono, string Email, string[] Clientes);
 
@@ -59,25 +59,46 @@ namespace Api.Balcao.Application.Services
             //Banco com qualquer empresa já cadastrada: não mexe em nada
             if (await dataContext.Set<Empresa>().AnyAsync()) return;
 
+            await CriarEmpresasAsync(senha);
+        }
+
+        /// <summary>
+        /// Cria as quatro empresas sem olhar se o banco está vazio. Usado direto só pelo teste dos dados de exemplo.
+        /// </summary>
+        public async Task CriarEmpresasAsync(string senha)
+        {
             foreach (var exemplo in Empresas)
             {
                 //Usa o mesmo caminho do cadastro real: validação, slug e senha com hash
                 var conta = await contaService.CriarConta(
                     new CriarContaRequest(exemplo.Empresa, exemplo.Segmento, exemplo.Dono, exemplo.Email, senha));
 
+                var clientes = new Dictionary<string, Guid>();
+
                 foreach (var linha in exemplo.Clientes)
                 {
                     var campos = linha.Split(';');
 
                     //Sem login, o TenantId precisa ser informado pelo código do servidor
-                    dataContext.Add(new Cliente
+                    var cliente = new Cliente
                     {
                         TenantId = conta.empresaId,
                         Nome = campos[0],
                         Telefone = campos[1],
                         Email = campos[2] == "" ? null : campos[2],
                         Observacoes = campos[3] == "" ? null : campos[3],
-                    });
+                    };
+                    dataContext.Add(cliente);
+                    clientes[cliente.Nome] = cliente.Id;
+                }
+
+                //Cada segmento usa módulos diferentes (CriarHamburgueria e as outras ficam em DadosDeExemplo.Pedidos.cs)
+                var lancamentos = new Lancamentos(dataContext, conta.empresaId);
+                switch (exemplo.Email)
+                {
+                    case "dono@tijolo.test": CriarHamburgueria(lancamentos, clientes); break;
+                    case "dono@prumo.test": CriarLojaDeMaterial(lancamentos, clientes); break;
+                    default: lancamentos.DesligarPedidosEEstoque(); break;
                 }
             }
 
