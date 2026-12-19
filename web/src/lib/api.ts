@@ -20,3 +20,28 @@ export async function postJson(url: string, dados: unknown): Promise<Response> {
     body: JSON.stringify(dados),
   });
 }
+
+//Erro com as mensagens da API, para a tela mostrar
+export class ErroDaApi extends Error {
+  constructor(
+    public mensagens: string[],
+    public status: number,
+  ) {
+    super(mensagens.join(" "));
+  }
+}
+
+//Chama a API pelo repasse do Next. O 401 (login vencido) é tratado no Providers.
+export async function chamarApi<T>(url: string, metodo = "GET", dados?: unknown): Promise<T> {
+  const resposta = await fetch(url, {
+    method: metodo,
+    headers: dados === undefined ? undefined : { "Content-Type": "application/json" },
+    body: dados === undefined ? undefined : JSON.stringify(dados),
+  });
+
+  if (!resposta.ok) {
+    throw new ErroDaApi(await mensagensDeErro(resposta), resposta.status);
+  }
+
+  return (await resposta.json()) as T;
+}

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BotaoSair } from "@/components/BotaoSair";
+import { Providers } from "@/components/Providers";
 import { obterSessao } from "@/lib/sessao";
 
 async function Usuario() {
@@ -25,7 +26,9 @@ export default function PainelLayout({ children }: LayoutProps<"/">) {
           <BotaoSair />
         </div>
       </header>
-      <main className="flex-1 p-6">{children}</main>
+      <main className="flex-1 p-6">
+        <Providers>{children}</Providers>
+      </main>
     </div>
   );
 }
