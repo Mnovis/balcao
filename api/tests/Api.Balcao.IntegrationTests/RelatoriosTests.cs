@@ -147,6 +147,31 @@ namespace Api.Balcao.IntegrationTests
             (await longo.Content.ReadAsStringAsync()).Should().Contain("no máximo 366 dias");
         }
 
+        [Fact]
+        public async Task SegundaChamadaVemDoCacheMasSoDaPropriaEmpresa()
+        {
+            var donoA = await CriarEmpresaELogarAsync(api, "Painel Cache A");
+            await CriarClienteAsync(donoA, new { nome = "Primeiro cliente" });
+            var donoB = await CriarEmpresaELogarAsync(api, "Painel Cache B");
+
+            var primeira = await donoA.GetFromJsonAsync<JsonElement>("/api/v1/relatorios/painel");
+            var deB = await donoB.GetFromJsonAsync<JsonElement>("/api/v1/relatorios/painel"); //mesmo período, logo depois
+            await CriarClienteAsync(donoA, new { nome = "Segundo cliente" });
+            var segunda = await donoA.GetFromJsonAsync<JsonElement>("/api/v1/relatorios/painel");
+
+            //A segunda chamada da A veio do cache: mesmo horário de cálculo, e o cliente novo ainda não aparece
+            segunda.GetProperty("calculadoEm").GetString().Should().Be(primeira.GetProperty("calculadoEm").GetString());
+            segunda.GetProperty("clientes").GetProperty("novos").GetInt32().Should().Be(1);
+
+            //A B, com o mesmo período, recebeu o painel dela, e não o guardado da A
+            deB.GetProperty("clientes").GetProperty("novos").GetInt32().Should().Be(0);
+
+            //Outro período é outra chave: calcula de novo e já vê os dois clientes
+            var hoje = HojeEmBrasilia.ToString("yyyy-MM-dd");
+            (await donoA.GetFromJsonAsync<JsonElement>($"/api/v1/relatorios/painel?de={hoje}&ate={hoje}"))
+                .GetProperty("clientes").GetProperty("novos").GetInt32().Should().Be(2);
+        }
+
         #region Auxiliares
 
         private static async Task<Guid> IdAsync(HttpResponseMessage resposta)

@@ -67,6 +67,7 @@ builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 builder.Services.AddScoped<ILancamentoService, LancamentoService>();
 builder.Services.AddScoped<IMensalidadeService, MensalidadeService>();
 builder.Services.AddScoped<IRelatorioService, RelatorioService>();
+builder.Services.AddMemoryCache(); //cache do painel (IMemoryCache, já vem no ASP.NET Core)
 
 //Eventos entre módulos: quem reage a cada evento se registra aqui
 builder.Services.AddScoped<IEventos, PublicadorDeEventos>();

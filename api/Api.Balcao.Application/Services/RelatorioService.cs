@@ -5,17 +5,23 @@ using Api.Balcao.Domain.Enums;
 using Api.Balcao.Domain.Interfaces;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Balcao.Application.Services
 {
     /// <summary>
     /// Monta o painel com o período pedido e o período anterior de mesmo tamanho.
     /// Só entram os blocos dos módulos ligados; clientes novos aparecem sempre.
+    /// O resultado fica 60 segundos no cache da memória da API.
     /// </summary>
     public class RelatorioService(
         IRelatorioRepository relatorioRepository,
-        IModuloAtivoRepository moduloAtivoRepository) : IRelatorioService
+        IModuloAtivoRepository moduloAtivoRepository,
+        ITenantAtual tenantAtual,
+        IMemoryCache cache) : IRelatorioService
     {
+        public static readonly TimeSpan TempoNoCache = TimeSpan.FromSeconds(60);
+
         public const int PeriodoMaximoEmDias = 366;
 
         //ponytail: horário de funcionamento fixo (8h às 20h, segunda a sábado) para a ocupação.
@@ -25,16 +31,30 @@ namespace Api.Balcao.Application.Services
         public async Task<PainelResponse> ObterPainel(DateOnly? de, DateOnly? ate)
         {
             var (inicio, fim) = Periodo(de, ate);
+            var financeiro = await Ligado(Modulo.Financeiro);
+            var pedidos = await Ligado(Modulo.Pedidos);
+            var agenda = await Ligado(Modulo.Agenda);
+
+            //A empresa vem na chave: sem ela, duas empresas com o mesmo período receberiam o mesmo painel.
+            //Os módulos também: ligar ou desligar um muda os blocos na hora, sem esperar o cache vencer.
+            var chave = $"painel:{tenantAtual.TenantId}:{inicio:yyyy-MM-dd}:{fim:yyyy-MM-dd}:{financeiro}:{pedidos}:{agenda}";
+            if (cache.TryGetValue(chave, out PainelResponse? guardado)) return guardado!;
+
             var dias = fim.DayNumber - inicio.DayNumber + 1;
             var anteriorFim = inicio.AddDays(-1);
             var anteriorInicio = anteriorFim.AddDays(-(dias - 1));
 
-            return new PainelResponse(
+            var painel = new PainelResponse(
                 inicio, fim, anteriorInicio, anteriorFim, DateTime.UtcNow,
-                await Ligado(Modulo.Financeiro) ? await Faturamento(inicio, fim, anteriorInicio) : null,
-                await Ligado(Modulo.Pedidos) ? await Pedidos(inicio, fim, anteriorInicio) : null,
-                await Ligado(Modulo.Agenda) ? await Agenda(inicio, fim, anteriorInicio) : null,
+                financeiro ? await Faturamento(inicio, fim, anteriorInicio) : null,
+                pedidos ? await Pedidos(inicio, fim, anteriorInicio) : null,
+                agenda ? await Agenda(inicio, fim, anteriorInicio) : null,
                 await Clientes(inicio, fim, anteriorInicio));
+
+            //ponytail: cache na memória de um processo só. Com mais de uma API no ar, cada uma tem o seu
+            //(o pior caso é calcular de novo); um cache compartilhado (Redis) só se isso pesar.
+            cache.Set(chave, painel, TempoNoCache);
+            return painel;
         }
 
         #region Blocos
