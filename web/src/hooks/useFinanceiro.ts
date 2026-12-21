@@ -85,3 +85,52 @@ export function useAlterarLancamento() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE }),
   });
 }
+
+export type Mensalidade = {
+  id: string;
+  clienteId: string;
+  clienteNome: string | null;
+  descricao: string;
+  valor: number;
+  diaVencimento: number;
+  ativa: boolean;
+  dataCadastro: string;
+};
+
+export type MensalidadeRequest = {
+  clienteId: string;
+  descricao: string;
+  valor: number;
+  diaVencimento: number;
+};
+
+export function useMensalidades() {
+  return useQuery({
+    queryKey: [...CHAVE, "mensalidades"],
+    queryFn: () => chamarApi<Mensalidade[]>("/api/v1/mensalidades"),
+  });
+}
+
+//Cadastrar já gera o lançamento do primeiro mês, por isso recarrega o financeiro inteiro
+export function useSalvarMensalidade() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, dados }: { id?: string; dados: MensalidadeRequest }) =>
+      id
+        ? chamarApi<Mensalidade>(`/api/v1/mensalidades/${id}`, "PUT", dados)
+        : chamarApi<Mensalidade>("/api/v1/mensalidades", "POST", dados),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE }),
+  });
+}
+
+//Mensalidade não é apagada: é desativada, e os meses já lançados continuam no caixa
+export function useAlterarSituacaoMensalidade() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, ativa }: { id: string; ativa: boolean }) =>
+      chamarApi<Mensalidade>(`/api/v1/mensalidades/${ativa ? "ativar" : "desativar"}/${id}`, "PATCH"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE }),
+  });
+}
