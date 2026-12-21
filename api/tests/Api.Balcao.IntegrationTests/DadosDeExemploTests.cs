@@ -78,6 +78,12 @@ namespace Api.Balcao.IntegrationTests
                 (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/clientes")).Should().NotBeEmpty();
             }
 
+            //O administrador da plataforma vê as quatro empresas e o plano de cada uma
+            var admin = await LogarAsync(api, "admin@balcao.test", SenhaDosExemplos);
+            (await admin.GetFromJsonAsync<List<JsonElement>>("/api/v1/admin/empresas"))!
+                .Select(e => (Nome: e.GetProperty("nome").GetString()!, Plano: e.GetProperty("plano").GetString()))
+                .Should().Contain(new[] { ("Tijolo", "Pro"), ("Anilha", "Pro"), ("Prumo Materiais de Construção", "Pro"), ("Chave Certa Imóveis", "Gratis") });
+
             #endregion
 
             #region Agenda: aulas na Anilha, visitas na Chave Certa e Agenda desligada na Tijolo

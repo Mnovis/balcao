@@ -1,4 +1,5 @@
 using Api.Balcao.Application.DTOs;
+using Api.Balcao.Application.Helpers;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Enums;
@@ -126,6 +127,15 @@ namespace Api.Balcao.Application.Services
 
             //Gerente, atendentes e quem está em duas empresas (DadosDeExemplo.Equipe.cs)
             await CriarEquipesAsync(senha, contas);
+
+            //Quem cuida da plataforma: entra sem empresa e só vê a lista de empresas (tela /admin)
+            dataContext.Add(new Usuario
+            {
+                Nome = "Administrador do Balcão",
+                Email = "admin@balcao.test",
+                Senha = SenhaHelper.GerarHash(senha),
+                AdministradorPlataforma = true
+            });
 
             await dataContext.SaveChangesAsync();
         }

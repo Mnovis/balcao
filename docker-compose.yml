@@ -88,6 +88,19 @@ services:
     ports:
       - "3000:3000"
 
+  # Stripe CLI (opcional) - recebe os avisos (webhooks) do Stripe de TESTE e repassa para a API local.
+  # Só sobe com: docker compose --profile stripe up -d
+  # O segredo dos avisos (whsec_...) aparece no log: docker compose logs stripe-cli
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    container_name: balcao-stripe-cli
+    profiles: ["stripe"]
+    depends_on:
+      - api
+    environment:
+      STRIPE_API_KEY: ${STRIPE_CHAVE_SECRETA:-}
+    command: listen --forward-to http://api:8080/api/v1/stripe/webhook
+
 # Volume para os dados não sumirem quando o container for recriado
 volumes:
   postgres-data:
