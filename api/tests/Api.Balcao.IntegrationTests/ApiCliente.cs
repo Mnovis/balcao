@@ -1,3 +1,8 @@
+using Api.Balcao.Application.Helpers;
+using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -38,6 +43,25 @@ namespace Api.Balcao.IntegrationTests
 
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             return http;
+        }
+
+        /// <summary>
+        /// Põe uma pessoa nova na empresa do dono com o papel pedido, direto no banco, e devolve ela logada.
+        /// </summary>
+        public static async Task<(HttpClient Http, Guid UsuarioId)> CriarFuncionarioELogarAsync(ApiFixture api, HttpClient dono, string perfil)
+        {
+            var empresaId = Guid.Parse(new JsonWebToken(dono.DefaultRequestHeaders.Authorization!.Parameter!).GetClaim("tenantId").Value);
+            var email = $"{Guid.NewGuid():N}@teste.test";
+
+            using (var scope = api.Services.CreateScope())
+            {
+                var perfilId = (await scope.ServiceProvider.GetRequiredService<IPerfilRepository>().ObterPorNomeAsync(perfil))!.Id;
+                var usuario = new Usuario { Nome = $"{perfil} de teste", Email = email, Senha = SenhaHelper.GerarHash(Senha) };
+                usuario.Vinculos = [new Vinculo { Usuario = usuario, EmpresaId = empresaId, PerfilId = perfilId }];
+                await scope.ServiceProvider.GetRequiredService<IUsuarioRepository>().InserirAsync(usuario);
+
+                return (await LogarAsync(api, email, Senha), usuario.Id);
+            }
         }
 
         public static async Task<Guid> CriarClienteAsync(HttpClient http, object cliente)

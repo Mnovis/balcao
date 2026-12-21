@@ -1,3 +1,4 @@
+using Api.Balcao.Autorizacao;
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Enums;
@@ -15,6 +16,7 @@ namespace Api.Balcao.Controllers
     [ApiController]
     public class ProdutosController(IProdutoService produtoService) : ControllerBase
     {
+        [Authorize(Policy = Politicas.PodeEditarEstoque)] //Atendente só consulta: 403
         [HttpPost]
         public async Task<IActionResult> PostAsync(ProdutoRequest request)
         {
@@ -34,6 +36,7 @@ namespace Api.Balcao.Controllers
             }
         }
 
+        [Authorize(Policy = Politicas.PodeEditarEstoque)] //Atendente só consulta: 403
         [HttpPut("{id}")]
         public async Task<IActionResult> PutAsync(Guid id, ProdutoRequest request)
         {
@@ -57,12 +60,14 @@ namespace Api.Balcao.Controllers
             }
         }
 
+        [Authorize(Policy = Politicas.PodeEditarEstoque)] //Atendente só consulta: 403
         [HttpPatch("desativar/{id}")]
         public async Task<IActionResult> DesativarAsync(Guid id)
         {
             return await AlterarSituacaoAsync(id, ativo: false);
         }
 
+        [Authorize(Policy = Politicas.PodeEditarEstoque)] //Atendente só consulta: 403
         [HttpPatch("ativar/{id}")]
         public async Task<IActionResult> AtivarAsync(Guid id)
         {

@@ -1,6 +1,6 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
-using Api.Balcao.Domain.Entities;
+using Api.Balcao.Autorizacao;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +22,7 @@ namespace Api.Balcao.Controllers
         }
 
         //Só o Dono liga e desliga módulos: Gerente e Atendente recebem 403
-        [Authorize(Roles = Perfil.Dono)]
+        [Authorize(Policy = Politicas.PodeGerenciarModulos)]
         [HttpPut("{modulo}")]
         public async Task<IActionResult> PutAsync(string modulo, ModuloRequest request)
         {

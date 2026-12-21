@@ -1,3 +1,4 @@
+using Api.Balcao.Autorizacao;
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Enums;
@@ -15,6 +16,7 @@ namespace Api.Balcao.Controllers
     [ApiController]
     public class MovimentosController(IEstoqueService estoqueService) : ControllerBase
     {
+        [Authorize(Policy = Politicas.PodeEditarEstoque)] //Atendente só consulta: 403
         [HttpPost]
         public async Task<IActionResult> PostAsync(Guid produtoId, MovimentoRequest request)
         {

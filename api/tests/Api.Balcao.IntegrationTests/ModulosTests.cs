@@ -1,9 +1,6 @@
-using Api.Balcao.Application.Helpers;
 using Api.Balcao.Domain.Entities;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -59,11 +56,8 @@ namespace Api.Balcao.IntegrationTests
         [InlineData(Perfil.Atendente)]
         public async Task SoODonoLigaEDesligaModulos(string perfil)
         {
-            //Convites chegam na etapa 3; até lá, o token de Gerente ou Atendente é gerado direto
-            var (token, _) = api.Services.GetRequiredService<JwtTokenHelper>()
-                .GerarToken(Guid.NewGuid(), "funcionario@teste.test", Guid.NewGuid(), perfil);
-            var funcionario = api.CreateClient();
-            funcionario.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var dono = await ApiCliente.CriarEmpresaELogarAsync(api, $"Empresa Módulos {perfil}");
+            var (funcionario, _) = await ApiCliente.CriarFuncionarioELogarAsync(api, dono, perfil);
 
             (await funcionario.PutAsJsonAsync("/api/v1/modulos/pedidos", new { ativo = false })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
             (await funcionario.GetAsync("/api/v1/modulos")).StatusCode.Should().Be(HttpStatusCode.OK);

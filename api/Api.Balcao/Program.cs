@@ -1,4 +1,5 @@
 using Api.Balcao.Application.Helpers;
+using Api.Balcao.Autorizacao;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Application.Services;
 using Api.Balcao.Domain.Interfaces;
@@ -71,6 +72,7 @@ builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
 builder.Services.AddScoped<IMovimentoEstoqueRepository, MovimentoEstoqueRepository>();
 builder.Services.AddScoped<ITransacao, Transacao>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
+builder.Services.AddScoped<IVinculoRepository, VinculoRepository>();
 
 #endregion
 
@@ -101,7 +103,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
             ClockSkew = TimeSpan.Zero
         };
+
+        //Token válido, mas a pessoa saiu da empresa ou mudou de papel: 401 na hora
+        options.Events = new JwtBearerEvents { OnTokenValidated = Politicas.ConferirVinculoAsync };
     });
+
+//Policies por papel (Dono, Gerente, Atendente): a regra mora na classe Politicas
+builder.Services.AdicionarPoliticas();
 
 #endregion
 
