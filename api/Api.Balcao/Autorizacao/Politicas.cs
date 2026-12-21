@@ -23,6 +23,9 @@ namespace Api.Balcao.Autorizacao
         //Lançar, editar, excluir e dar baixa no financeiro. O Atendente só consulta.
         public const string PodeEditarFinanceiro = "PodeEditarFinanceiro";
 
+        //Ver o painel e os relatórios: Dono e Gerente
+        public const string PodeVerRelatorios = "PodeVerRelatorios";
+
         //Ligar e desligar módulos: só o Dono
         public const string PodeGerenciarModulos = "PodeGerenciarModulos";
 
@@ -33,6 +36,7 @@ namespace Api.Balcao.Autorizacao
                 .AddPolicy(PodeGerenciarEquipe, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeEditarRecursos, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeEditarFinanceiro, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
+                .AddPolicy(PodeVerRelatorios, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarModulos, policy => policy.RequireRole(Perfil.Dono));
         }
 

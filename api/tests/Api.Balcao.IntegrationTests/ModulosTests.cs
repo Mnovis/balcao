@@ -18,7 +18,7 @@ namespace Api.Balcao.IntegrationTests
 
             var modulos = await ModulosAsync(empresa);
 
-            modulos.Should().BeEquivalentTo(new Dictionary<string, bool> { ["Pedidos"] = true, ["Estoque"] = true, ["Agenda"] = true, ["Financeiro"] = true });
+            modulos.Should().BeEquivalentTo(new Dictionary<string, bool> { ["Pedidos"] = true, ["Estoque"] = true, ["Agenda"] = true, ["Financeiro"] = true, ["Relatorios"] = true });
             (await empresa.GetAsync(RotaDoModuloPedidos)).StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
@@ -68,7 +68,7 @@ namespace Api.Balcao.IntegrationTests
         {
             var empresa = await ApiCliente.CriarEmpresaELogarAsync(api, "Empresa Módulo Errado");
 
-            (await empresa.PutAsJsonAsync("/api/v1/modulos/relatorios", new { ativo = false })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await empresa.PutAsJsonAsync("/api/v1/modulos/assinatura", new { ativo = false })).StatusCode.Should().Be(HttpStatusCode.NotFound);
             (await empresa.PutAsJsonAsync("/api/v1/modulos/99", new { ativo = false })).StatusCode.Should().Be(HttpStatusCode.NotFound);
             (await empresa.PutAsJsonAsync("/api/v1/modulos/pedidos", new { })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }

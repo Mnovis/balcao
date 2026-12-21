@@ -31,6 +31,9 @@ namespace Api.Balcao.Infrastructure.Mappings
             //O caixa do mês: empresa e vencimento, nessa ordem
             builder.HasIndex(l => new { l.TenantId, l.Vencimento });
 
+            //O faturamento do painel: receitas pagas da empresa num período
+            builder.HasIndex(l => new { l.TenantId, l.PagoEm });
+
             //Um pedido vira uma receita só, mesmo se o evento chegar duas vezes
             builder.HasIndex(l => l.PedidoId).IsUnique();
 

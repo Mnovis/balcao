@@ -119,6 +119,8 @@ namespace Api.Balcao.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "DataCadastro");
+
                     b.HasIndex("TenantId", "Nome");
 
                     b.ToTable("CLIENTES", (string)null);
@@ -337,6 +339,8 @@ namespace Api.Balcao.Infrastructure.Migrations
 
                     b.HasIndex("MensalidadeId", "Vencimento")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "PagoEm");
 
                     b.HasIndex("TenantId", "Vencimento");
 

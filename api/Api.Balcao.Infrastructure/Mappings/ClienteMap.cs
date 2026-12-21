@@ -23,6 +23,9 @@ namespace Api.Balcao.Infrastructure.Mappings
             //Toda consulta filtra por empresa, então o índice começa pelo TENANT_ID
             builder.HasIndex(c => new { c.TenantId, c.Nome });
 
+            //Clientes novos do painel: cadastros da empresa num período
+            builder.HasIndex(c => new { c.TenantId, c.DataCadastro });
+
             //TENANT_ID aponta para a empresa dona do cliente
             builder.HasOne<Empresa>()
                 .WithMany()

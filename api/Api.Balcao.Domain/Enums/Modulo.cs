@@ -8,6 +8,7 @@ namespace Api.Balcao.Domain.Enums
         Pedidos = 1,
         Estoque = 2,
         Agenda = 3,
-        Financeiro = 4
+        Financeiro = 4,
+        Relatorios = 5
     }
 }
