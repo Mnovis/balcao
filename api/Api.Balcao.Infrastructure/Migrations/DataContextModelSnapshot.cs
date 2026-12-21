@@ -133,6 +133,28 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("ASSINATURAS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.AvisoDoStripe", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime>("RecebidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("RECEBIDO_EM");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("TIPO");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EVENTOS_STRIPE", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
