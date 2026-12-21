@@ -12,15 +12,18 @@ export function nomeNaTela(modulo: NomeModulo): string {
 
 export type Modulo = {
   modulo: NomeModulo;
-  ativo: boolean;
+  ativo: boolean; //ligado e valendo no plano
+  bloqueadoPeloPlano: boolean; //o Dono ligou, mas passa do limite do Grátis
 };
 
 const CHAVE = ["modulos"];
 
-export function useModulos() {
+//enabled: falso para o administrador da plataforma, que não tem empresa (e módulos)
+export function useModulos(enabled = true) {
   return useQuery({
     queryKey: CHAVE,
     queryFn: () => chamarApi<Modulo[]>("/api/v1/modulos"),
+    enabled,
   });
 }
 
@@ -35,8 +38,9 @@ export function useAlterarModulo() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ modulo, ativo }: Modulo) =>
+    mutationFn: ({ modulo, ativo }: Pick<Modulo, "modulo" | "ativo">) =>
       chamarApi<Modulo>(`/api/v1/modulos/${modulo.toLowerCase()}`, "PUT", { ativo }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE }),
+    onError: () => queryClient.invalidateQueries({ queryKey: CHAVE }), //o switch volta ao que a API diz
   });
 }

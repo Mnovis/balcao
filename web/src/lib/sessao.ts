@@ -52,8 +52,9 @@ export async function obterSessao(): Promise<Sessao | null> {
 export async function gravarSessao(dados: RespostaAutenticar): Promise<Sessao> {
   const sessao: Sessao = {
     nome: dados.nome,
-    empresaId: dados.empresaId!,
-    empresa: dados.empresa!,
+    //O administrador da plataforma entra sem empresa
+    empresaId: dados.empresaId ?? "",
+    empresa: dados.empresa ?? "Plataforma",
     perfil: dados.perfil!,
     empresas: dados.empresas,
   };

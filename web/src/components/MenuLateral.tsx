@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type NomeModulo, useModulos } from "@/hooks/useModulos";
-import { podeGerenciarEquipe, podeGerenciarModulos, podeVerRelatorios } from "@/lib/permissoes";
+import {
+  ehAdministrador,
+  podeGerenciarEquipe,
+  podeGerenciarModulos,
+  podeGerenciarPlano,
+  podeVerRelatorios,
+} from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
 type ItemMenu = {
@@ -22,18 +28,25 @@ const ITENS: ItemMenu[] = [
   { href: "/financeiro", texto: "Financeiro", modulos: ["Financeiro"] },
   { href: "/equipe", texto: "Equipe", permitido: podeGerenciarEquipe },
   { href: "/modulos", texto: "Módulos", permitido: podeGerenciarModulos },
+  { href: "/plano", texto: "Plano", permitido: podeGerenciarPlano },
 ];
+
+//O administrador da plataforma não tem empresa: o menu dele é só a lista de empresas
+const ITENS_DO_ADMINISTRADOR: ItemMenu[] = [{ href: "/admin", texto: "Empresas" }];
 
 //Esconder o menu é só conforto: quem protege de verdade é a API, que responde 403
 export function MenuLateral({ perfil }: { perfil?: string }) {
   const caminho = usePathname();
-  const modulos = useModulos();
+  const administrador = ehAdministrador(perfil);
+  const modulos = useModulos(!administrador);
 
-  const visiveis = ITENS.filter(
-    (item) =>
-      (!item.permitido || item.permitido(perfil)) &&
-      (!item.modulos || modulos.data?.some((m) => item.modulos?.includes(m.modulo) && m.ativo)),
-  );
+  const visiveis = administrador
+    ? ITENS_DO_ADMINISTRADOR
+    : ITENS.filter(
+        (item) =>
+          (!item.permitido || item.permitido(perfil)) &&
+          (!item.modulos || modulos.data?.some((m) => item.modulos?.includes(m.modulo) && m.ativo)),
+      );
 
   return (
     <nav className="flex flex-col gap-1">

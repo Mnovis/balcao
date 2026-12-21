@@ -1,10 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { toast } from "sonner";
 import { ListaDeErros } from "@/components/ListaDeErros";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { useAssinatura } from "@/hooks/useAssinatura";
 import { type NomeModulo, nomeNaTela, useAlterarModulo, useModulos } from "@/hooks/useModulos";
 import { mensagensDoErro } from "@/lib/api";
+import { usoDosModulos } from "@/lib/plano";
 
 const DESCRICOES: Record<NomeModulo, string> = {
   Pedidos: "Cadastro de produtos, pedidos com itens e status, e orçamentos que viram pedido com um clique.",
@@ -17,6 +21,8 @@ const DESCRICOES: Record<NomeModulo, string> = {
 export function ListaDeModulos({ podeAlterar }: { podeAlterar: boolean }) {
   const modulos = useModulos();
   const alterar = useAlterarModulo();
+  const assinatura = useAssinatura({ enabled: podeAlterar }); //o plano é só do Dono
+  const uso = modulos.data && assinatura.data ? usoDosModulos(modulos.data, assinatura.data.limiteDeModulos) : null;
 
   function alternar(modulo: NomeModulo, ativo: boolean) {
     alterar.mutate(
@@ -36,10 +42,22 @@ export function ListaDeModulos({ podeAlterar }: { podeAlterar: boolean }) {
       {!podeAlterar && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">Só o Dono da empresa liga e desliga módulos.</p>
       )}
-      {modulos.data.map(({ modulo, ativo }) => (
+      {uso && (
+        <p className="rounded-md bg-muted px-3 py-2 text-sm">
+          <strong>{uso}</strong> módulos do plano Grátis em uso.{" "}
+          <Link href="/plano" className="underline underline-offset-4">
+            Assine o Pro
+          </Link>{" "}
+          para ligar todos.
+        </p>
+      )}
+      {modulos.data.map(({ modulo, ativo, bloqueadoPeloPlano }) => (
         <label key={modulo} className="flex items-center justify-between gap-4 rounded-lg border p-4">
           <span>
-            <span className="block font-medium">{nomeNaTela(modulo)}</span>
+            <span className="flex items-center gap-2 font-medium">
+              {nomeNaTela(modulo)}
+              {bloqueadoPeloPlano && <Badge variant="outline">Bloqueado pelo plano</Badge>}
+            </span>
             <span className="block text-sm text-muted-foreground">{DESCRICOES[modulo]}</span>
           </span>
           <Switch

@@ -40,3 +40,13 @@ export function podeRemover(quemRemove: string | undefined, removido: string): b
   if (quemRemove === "Gerente") return removido === "Atendente";
   return false;
 }
+
+//Ver o plano, assinar o Pro e gerenciar a assinatura
+export function podeGerenciarPlano(perfil?: string): boolean {
+  return perfil === "Dono";
+}
+
+//Quem cuida da plataforma: entra sem empresa e só vê a lista de empresas
+export function ehAdministrador(perfil?: string): boolean {
+  return perfil === "Administrador";
+}

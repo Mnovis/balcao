@@ -48,7 +48,7 @@ export default function CriarContaPage() {
       }
 
       toast.success("Conta criada! Bem-vindo ao Balcão.");
-      router.replace("/"); //a tela inicial escolhe pelo papel
+      router.replace("/modulos"); //a conta nasce com os módulos desligados: o primeiro passo é escolher
       router.refresh();
     } finally {
       setEnviando(false);

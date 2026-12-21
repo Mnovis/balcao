@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { podeVerRelatorios } from "@/lib/permissoes";
+import { ehAdministrador, podeVerRelatorios } from "@/lib/permissoes";
 import { COOKIE_SESSAO, COOKIE_TOKEN } from "@/lib/sessao";
 
 const TELAS_PUBLICAS = ["/entrar", "/criar-conta", "/esqueci-senha"];
@@ -20,7 +20,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/entrar", request.url));
   }
 
-  //A tela inicial depende do papel: Dono e Gerente caem no painel, o Atendente nos clientes
+  //A tela inicial depende do papel: Dono e Gerente caem no painel, o Atendente nos clientes,
+  //e o administrador da plataforma na lista de empresas
   if (logado && (telaPublica || caminho === "/")) {
     return NextResponse.redirect(new URL(telaInicial(request), request.url));
   }
@@ -31,6 +32,7 @@ export function proxy(request: NextRequest) {
 function telaInicial(request: NextRequest): string {
   try {
     const sessao = JSON.parse(request.cookies.get(COOKIE_SESSAO)?.value ?? "{}") as { perfil?: string };
+    if (ehAdministrador(sessao.perfil)) return "/admin";
     return podeVerRelatorios(sessao.perfil) ? "/painel" : "/clientes";
   } catch {
     return "/clientes"; //cookie estragado: a tela de clientes serve a todos os papéis
