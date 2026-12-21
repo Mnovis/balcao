@@ -15,6 +15,11 @@ namespace Api.Balcao.Domain.Interfaces
         /// </summary>
         Task<List<Empresa>> ObterTodasAsync();
 
+        /// <summary>
+        /// Todas as empresas com plano e tamanho, para o administrador da plataforma (passa por cima do filtro por empresa).
+        /// </summary>
+        Task<List<Models.EmpresaNaPlataforma>> ListarNaPlataformaAsync();
+
         #endregion
     }
 }

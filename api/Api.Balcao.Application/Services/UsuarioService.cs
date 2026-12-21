@@ -27,9 +27,20 @@ namespace Api.Balcao.Application.Services
 
             #endregion
 
-            #region Se o usuário não existir, a senha estiver errada ou não houver empresa: acesso negado
-
             var vinculos = usuario?.Vinculos ?? [];
+
+            #region Administrador da plataforma: entra sem empresa
+
+            if (usuario is { AdministradorPlataforma: true } && senhaConfere && vinculos.Count == 0)
+            {
+                var (tokenDoAdministrador, expiracaoDoAdministrador) = jwtTokenHelper.GerarTokenDeAdministrador(usuario.Id, usuario.Email);
+                return new AutenticarUsuarioResponse(usuario.Id, usuario.Nome, usuario.Email, null, null, Perfil.Administrador,
+                    DateTime.UtcNow, expiracaoDoAdministrador, tokenDoAdministrador, []);
+            }
+
+            #endregion
+
+            #region Se o usuário não existir, a senha estiver errada ou não houver empresa: acesso negado
 
             if (usuario == null || !senhaConfere || vinculos.Count == 0)
             {

@@ -9,8 +9,29 @@ namespace Api.Balcao.Application.Helpers
     /// </summary>
     public class JwtTokenHelper(string chave, string emissor, int expiracaoEmHoras)
     {
-        //Método para gerar o TOKEN
-        public (string Token, DateTime Expiracao) GerarToken(Guid usuarioId, string email, Guid tenantId, string perfil)
+        //Método para gerar o TOKEN de quem entra numa empresa
+        public (string Token, DateTime Expiracao) GerarToken(Guid usuarioId, string email, Guid tenantId, string perfil) =>
+            Gerar(new Dictionary<string, object>
+            {
+                [JwtRegisteredClaimNames.Sub] = usuarioId.ToString(), //Id do usuário
+                [JwtRegisteredClaimNames.Email] = email,
+                ["tenantId"] = tenantId.ToString(), //Empresa do usuário: base da separação dos dados
+                ["role"] = perfil //Dono, Gerente ou Atendente
+            });
+
+        /// <summary>
+        /// Token do administrador da plataforma: sem empresa e sem papel. A política padrão exige "tenantId",
+        /// então este token só abre os endpoints que pedem a política AdministradorDaPlataforma.
+        /// </summary>
+        public (string Token, DateTime Expiracao) GerarTokenDeAdministrador(Guid usuarioId, string email) =>
+            Gerar(new Dictionary<string, object>
+            {
+                [JwtRegisteredClaimNames.Sub] = usuarioId.ToString(),
+                [JwtRegisteredClaimNames.Email] = email,
+                ["admin"] = "true"
+            });
+
+        private (string Token, DateTime Expiracao) Gerar(Dictionary<string, object> claims)
         {
             #region Calcular a data de geração e de expiração do TOKEN
 
@@ -33,13 +54,7 @@ namespace Api.Balcao.Application.Helpers
                 IssuedAt = dataAtual, //Data e hora de geração do token
                 NotBefore = dataAtual, //Válido a partir de agora
                 Expires = dataExpiracao, //Data de expiração do token
-                Claims = new Dictionary<string, object>
-                {
-                    [JwtRegisteredClaimNames.Sub] = usuarioId.ToString(), //Id do usuário
-                    [JwtRegisteredClaimNames.Email] = email,
-                    ["tenantId"] = tenantId.ToString(), //Empresa do usuário: base da separação dos dados
-                    ["role"] = perfil //Dono, Gerente ou Atendente
-                },
+                Claims = claims,
                 SigningCredentials = new SigningCredentials(signature, SecurityAlgorithms.HmacSha256)
             };
 

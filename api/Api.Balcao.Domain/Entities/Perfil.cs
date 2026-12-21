@@ -9,6 +9,9 @@ namespace Api.Balcao.Domain.Entities
         public const string Gerente = "Gerente";
         public const string Atendente = "Atendente";
 
+        //Não é papel de empresa: é quem cuida da plataforma (Usuario.AdministradorPlataforma). Só vai na resposta do login.
+        public const string Administrador = "Administrador";
+
         /// <summary>
         /// Papéis que podem ser dados por convite. O Dono é quem criou a conta.
         /// </summary>

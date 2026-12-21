@@ -1,6 +1,7 @@
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Api.Balcao.Autorizacao
@@ -32,9 +33,15 @@ namespace Api.Balcao.Autorizacao
         //Ligar e desligar módulos: só o Dono
         public const string PodeGerenciarModulos = "PodeGerenciarModulos";
 
+        //Ver todas as empresas da plataforma: só o administrador (token sem empresa, com "admin")
+        public const string AdministradorDaPlataforma = "AdministradorDaPlataforma";
+
         public static void AdicionarPoliticas(this IServiceCollection services)
         {
             services.AddAuthorizationBuilder()
+                //[Authorize] sem policy exige empresa no token: o token do administrador não abre telas de empresa
+                .SetDefaultPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireClaim("tenantId").Build())
+                .AddPolicy(AdministradorDaPlataforma, policy => policy.RequireClaim("admin", "true"))
                 .AddPolicy(PodeEditarEstoque, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarEquipe, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeEditarRecursos, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
@@ -52,6 +59,16 @@ namespace Api.Balcao.Autorizacao
         public static async Task ConferirVinculoAsync(TokenValidatedContext context)
         {
             var token = (JsonWebToken)context.SecurityToken;
+
+            //Administrador da plataforma: confere no banco se ainda é
+            if (token.TryGetPayloadValue<string>("admin", out var admin) && admin == "true")
+            {
+                var usuario = Guid.TryParse(token.Subject, out var adminId)
+                    ? await context.HttpContext.RequestServices.GetRequiredService<IUsuarioRepository>().ObterPorIdAsync(adminId)
+                    : null;
+                if (usuario is not { AdministradorPlataforma: true }) context.Fail("Acesso de administrador removido. Entre de novo.");
+                return;
+            }
 
             var valido = Guid.TryParse(token.Subject, out var usuarioId)
                 && token.TryGetPayloadValue<string>("tenantId", out var tenant) && Guid.TryParse(tenant, out var empresaId)
