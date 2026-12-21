@@ -7,4 +7,5 @@
   <Project Path="Api.Balcao.Domain/Api.Balcao.Domain.csproj" />
   <Project Path="Api.Balcao.Infrastructure/Api.Balcao.Infrastructure.csproj" />
   <Project Path="Api.Balcao/Api.Balcao.csproj" />
+  <Project Path="Worker.Balcao/Worker.Balcao.csproj" />
 </Solution>

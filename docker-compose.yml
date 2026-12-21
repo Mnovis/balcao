@@ -39,8 +39,39 @@ services:
       Banco__AplicarMigrationsAoIniciar: "true"
       Banco__CriarDadosDeExemplo: "true"
       Banco__SenhaDosExemplos: ${SENHA_DOS_EXEMPLOS:?Crie o arquivo .env a partir do .env.example}
+      App__UrlDoFront: http://localhost:3000   # base dos links nos e-mails (convite, senha)
     ports:
       - "8080:8080"
+
+  # Worker - roda as tarefas da fila do Hangfire (enviar e-mail) e mostra o painel da fila
+  worker:
+    build:
+      context: ./api
+      dockerfile: Worker.Balcao/Dockerfile
+    container_name: balcao-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started    # a API cria as tabelas (migrations) ao subir
+      mailpit:
+        condition: service_started
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      SMTP__Host: mailpit
+      SMTP__Port: "1025"
+    ports:
+      - "127.0.0.1:8081:8080"   # painel do Hangfire só no seu computador: http://localhost:8081
+
+  # Mailpit - caixa de entrada falsa: todo e-mail enviado aparece em http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: balcao-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"   # painel web com os e-mails
+      - "127.0.0.1:1025:1025"   # SMTP, para rodar o worker fora do Docker
 
   # Front Next.js - fala com a API pela rede interna do Docker
   web:
