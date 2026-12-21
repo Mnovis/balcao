@@ -39,6 +39,9 @@ namespace Api.Balcao.IntegrationTests
 
         public CaixaDeEmailFalsa Emails => Services.GetRequiredService<CaixaDeEmailFalsa>();
 
+        //Para os testes das tarefas do worker, que montam os próprios serviços sobre o mesmo banco
+        public string ConnectionString => _postgres.GetConnectionString();
+
         public async Task InitializeAsync()
         {
             await _postgres.StartAsync();

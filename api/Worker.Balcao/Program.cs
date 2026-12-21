@@ -1,14 +1,13 @@
+using Api.Balcao.Application.Tarefas;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
-using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Infrastructure.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
-using Microsoft.EntityFrameworkCore;
 using Worker.Balcao;
 
-//Worker do Balcão: roda as tarefas que a API pôs na fila do Hangfire (como mandar e-mail)
-//e mostra o painel com cada tarefa, o que falhou e as novas tentativas.
+//Worker do Balcão: roda as tarefas que a API pôs na fila do Hangfire (como mandar e-mail),
+//as tarefas repetidas (aviso de estoque baixo) e mostra o painel com cada tarefa.
 var builder = WebApplication.CreateBuilder(args);
 
 #region Injeções de dependência
@@ -16,12 +15,9 @@ var builder = WebApplication.CreateBuilder(args);
 //Mesmo banco da API: a fila do Hangfire fica no esquema "hangfire" do PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection (veja o appsettings.Development.example.json).");
-builder.Services.AddDbContext<DataContext>(options => options.UseNpgsql(connectionString));
-builder.Services.AddScoped<ITenantAtual, TenantDoWorker>();
 
-//O que as tarefas usam
-builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
-builder.Services.AddScoped<IRedefinicaoSenhaRepository, RedefinicaoSenhaRepository>();
+//Repositórios e services que as tarefas usam, e o e-mail pelo Mailpit
+builder.Services.AdicionarServicosDasTarefas(connectionString);
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 //Hangfire: a fila no PostgreSQL e o servidor que pega as tarefas e roda (com novas tentativas se falhar)
@@ -37,6 +33,17 @@ builder.Services.AddHealthChecks().AddDbContextCheck<DataContext>("banco");
 #endregion
 
 var app = builder.Build();
+
+#region Tarefas repetidas
+
+//Cria ou atualiza o agendamento a cada subida do worker (o Hangfire guarda no banco)
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<AvisoEstoqueBaixoTarefa>(
+    AvisoEstoqueBaixoTarefa.Id,
+    tarefa => tarefa.ExecutarAsync(),
+    AvisoEstoqueBaixoTarefa.Horario,
+    new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo") });
+
+#endregion
 
 //Painel do Hangfire na raiz: http://localhost:8081
 app.MapHangfireDashboard("", new DashboardOptions

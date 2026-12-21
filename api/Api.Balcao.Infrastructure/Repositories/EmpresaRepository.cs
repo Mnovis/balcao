@@ -11,5 +11,15 @@ namespace Api.Balcao.Infrastructure.Repositories
         {
             return await dataContext.Set<Empresa>().AnyAsync(e => e.Slug == slug);
         }
+
+        public async Task<Empresa?> ObterPorIdAsync(Guid id)
+        {
+            return await dataContext.Set<Empresa>().FirstOrDefaultAsync(e => e.Id == id);
+        }
+
+        public async Task<List<Empresa>> ObterTodasAsync()
+        {
+            return await dataContext.Set<Empresa>().AsNoTracking().OrderBy(e => e.Nome).ToListAsync();
+        }
     }
 }
