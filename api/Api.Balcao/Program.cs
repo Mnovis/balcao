@@ -6,6 +6,7 @@ using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Application.Services;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
+using Api.Balcao.Infrastructure.Logs;
 using Api.Balcao.Infrastructure.Pagamentos;
 using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Services;
@@ -20,6 +21,9 @@ using Scalar.AspNetCore;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+//Logs estruturados (Serilog): texto no computador, JSON no ar
+builder.Services.AdicionarLogs(builder.Configuration);
 
 //Campos que faltam no JSON chegam vazios e são validados pelo FluentValidation,
 //com as mensagens em português, em vez da validação automática do ASP.NET
@@ -179,11 +183,14 @@ using (var scope = app.Services.CreateScope())
 
 #endregion
 
+//Uma linha de log por requisição (fica antes de tudo para medir o tempo inteiro e ver o status final)
+app.UsarLogDasRequisicoes();
+
 //Erro não previsto: registra no log e devolve 500 sem mostrar detalhes da exceção
 app.UseExceptionHandler(appErro => appErro.Run(async context =>
 {
-    var erro = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    app.Logger.LogError(erro, "Erro não tratado em {Caminho}", context.Request.Path);
+    var falha = context.Features.Get<IExceptionHandlerFeature>();
+    app.Logger.LogError(falha?.Error, "Erro não tratado em {Rota}", Logs.GuardarRota(context, falha?.Endpoint));
 
     context.Response.StatusCode = StatusCodes.Status500InternalServerError;
     await context.Response.WriteAsJsonAsync(new { mensagem = "Não foi possível concluir a operação. Tente novamente." });

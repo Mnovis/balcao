@@ -39,6 +39,10 @@ namespace Api.Balcao.IntegrationTests
                 //Stripe falso: nada sai para a internet, e o CI não precisa de chave
                 services.AddSingleton<StripeFalso>();
                 services.AddSingleton<IPagamentos>(sp => sp.GetRequiredService<StripeFalso>());
+
+                //Os logs também ficam numa caixa em memória, para o teste ler
+                services.AddSingleton<LogsEmMemoria>();
+                services.AddSingleton<Serilog.Core.ILogEventSink>(sp => sp.GetRequiredService<LogsEmMemoria>());
             });
         }
 
@@ -47,6 +51,8 @@ namespace Api.Balcao.IntegrationTests
         public FilaNaHora Fila => Services.GetRequiredService<FilaNaHora>();
 
         public StripeFalso Stripe => Services.GetRequiredService<StripeFalso>();
+
+        public LogsEmMemoria Logs => Services.GetRequiredService<LogsEmMemoria>();
 
         //Para os testes das tarefas do worker, que montam os próprios serviços sobre o mesmo banco
         public string ConnectionString => _postgres.GetConnectionString();

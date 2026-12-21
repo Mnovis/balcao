@@ -1,6 +1,7 @@
 using Api.Balcao.Application.Tarefas;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
+using Api.Balcao.Infrastructure.Logs;
 using Api.Balcao.Infrastructure.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -9,6 +10,9 @@ using Worker.Balcao;
 //Worker do Balcão: roda as tarefas que a API pôs na fila do Hangfire (como mandar e-mail),
 //as tarefas repetidas (aviso de estoque baixo) e mostra o painel com cada tarefa.
 var builder = WebApplication.CreateBuilder(args);
+
+//Logs estruturados (Serilog), iguais aos da API
+builder.Services.AdicionarLogs(builder.Configuration);
 
 #region Injeções de dependência
 

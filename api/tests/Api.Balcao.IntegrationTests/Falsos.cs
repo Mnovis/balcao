@@ -110,3 +110,16 @@ namespace Api.Balcao.IntegrationTests
             Api.Balcao.Infrastructure.Pagamentos.StripePagamentos.LerAviso(corpo, cabecalhoDeAssinatura, SegredoDoWebhook);
     }
 }
+
+namespace Api.Balcao.IntegrationTests
+{
+    /// <summary>
+    /// Caixa de logs em memória: o Serilog manda para cá tudo que a API registra (ReadFrom.Services).
+    /// </summary>
+    public class LogsEmMemoria : Serilog.Core.ILogEventSink
+    {
+        public ConcurrentQueue<Serilog.Events.LogEvent> Eventos { get; } = new();
+
+        public void Emit(Serilog.Events.LogEvent logEvent) => Eventos.Enqueue(logEvent);
+    }
+}
