@@ -18,6 +18,11 @@ export function podeEditarFinanceiro(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";
 }
 
+//Ver o painel com os gráficos e exportar os relatórios
+export function podeVerRelatorios(perfil?: string): boolean {
+  return perfil === "Dono" || perfil === "Gerente";
+}
+
 //Convidar pessoas, ver a equipe e remover quem saiu
 export function podeGerenciarEquipe(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";

@@ -3,7 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chamarApi } from "@/lib/api";
 
-export type NomeModulo = "Pedidos" | "Estoque" | "Agenda" | "Financeiro";
+export type NomeModulo = "Pedidos" | "Estoque" | "Agenda" | "Financeiro" | "Relatorios";
+
+//O nome que a pessoa lê (a API usa o nome do enum, sem acento)
+export function nomeNaTela(modulo: NomeModulo): string {
+  return modulo === "Relatorios" ? "Relatórios" : modulo;
+}
 
 export type Modulo = {
   modulo: NomeModulo;

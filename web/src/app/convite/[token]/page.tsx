@@ -62,7 +62,7 @@ function Convite() {
         return;
       }
 
-      router.replace("/clientes");
+      router.replace("/"); //a tela inicial escolhe pelo papel
       router.refresh();
     } finally {
       setEnviando(false);

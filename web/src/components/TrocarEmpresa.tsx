@@ -26,7 +26,7 @@ export function TrocarEmpresa({ sessao }: { sessao: Sessao }) {
 
       //Os dados em memória eram da outra empresa: descarta tudo
       queryClient.clear();
-      router.replace("/clientes");
+      router.replace("/"); //a tela inicial escolhe pelo papel
       router.refresh();
     } finally {
       setTrocando(false);

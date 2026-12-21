@@ -6,6 +6,7 @@ import {
   podeGerenciarEquipe,
   podeGerenciarModulos,
   podeRemover,
+  podeVerRelatorios,
 } from "./permissoes";
 
 describe("permissões por papel (mesma tabela da API)", () => {
@@ -14,6 +15,7 @@ describe("permissões por papel (mesma tabela da API)", () => {
     expect(["Dono", "Gerente", "Atendente"].map(podeGerenciarEquipe)).toEqual([true, true, false]);
     expect(["Dono", "Gerente", "Atendente"].map(podeEditarRecursos)).toEqual([true, true, false]);
     expect(["Dono", "Gerente", "Atendente"].map(podeEditarFinanceiro)).toEqual([true, true, false]);
+    expect(["Dono", "Gerente", "Atendente"].map(podeVerRelatorios)).toEqual([true, true, false]);
   });
 
   it("só o Dono mexe nos módulos", () => {
