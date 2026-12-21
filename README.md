@@ -6,7 +6,7 @@ SaaS multiempresa para pequenos negócios. Cada empresa (hamburgueria, academia,
 
 Projeto de portfólio full stack com foco em C#/.NET.
 
-**Status:** etapa 5 de 8 concluída (financeiro). Próximas etapas: relatórios, assinatura e demonstração no ar.
+**Status:** etapa 6 de 8 concluída (painel e relatórios). Próximas etapas: assinatura e demonstração no ar.
 
 ## O que já funciona
 
@@ -19,7 +19,7 @@ Projeto de portfólio full stack com foco em C#/.NET.
 - **E-mails em segundo plano:** a API põe o envio numa fila e responde na hora; um worker separado manda. No computador, os e-mails caem no Mailpit, uma caixa de entrada falsa.
 - **Aviso diário de estoque baixo:** toda manhã, às 7h de Brasília, o Dono recebe a lista de produtos no estoque mínimo ou abaixo dele.
 - Cadastrar, listar, editar e excluir clientes.
-- **Módulos por empresa:** o Dono liga e desliga Pedidos, Estoque, Agenda e Financeiro. O menu esconde o que está desligado, e a API recusa a chamada com 403.
+- **Módulos por empresa:** o Dono liga e desliga Pedidos, Estoque, Agenda, Financeiro e Relatórios. O menu esconde o que está desligado, e a API recusa a chamada com 403.
 - **Produtos e estoque:** preço, custo, SKU único na empresa e estoque mínimo. O saldo é a soma das entradas, saídas e ajustes.
 - **Pedidos e orçamentos:** itens com o preço do dia e status. O pedido baixa o estoque na hora, e o cancelamento devolve.
 - **Agenda:** horários por profissional, sala ou imóvel, numa grade da semana no horário de Brasília. Marcar, remarcar, concluir e cancelar. Nunca dois horários no mesmo recurso ao mesmo tempo.
@@ -27,8 +27,11 @@ Projeto de portfólio full stack com foco em C#/.NET.
 - **Financeiro:** o caixa do mês com receitas e despesas, o que foi recebido e pago, o que falta e o que venceu. Dar baixa, editar e excluir o que está em aberto.
 - **Pedido entregue vira receita** sozinho, na mesma gravação da entrega.
 - **Mensalidades:** cliente, valor e dia do vencimento. O lançamento de cada mês aparece sozinho, e quem atrasa recebe um aviso por e-mail.
+- **Painel:** a tela inicial do Dono e do Gerente, com faturamento por dia, pedidos por status, os mais vendidos, a ocupação da agenda e os clientes novos, cada número comparado com o período anterior. Filtro de 7 dias, 30 dias, este mês, mês passado ou datas livres.
+- **Exportar para CSV:** os lançamentos e os pedidos do período, num arquivo que o Excel em português abre com acentos e vírgula nos centavos.
+- **Resumo semanal por e-mail:** todo domingo às 18h, o Dono e os Gerentes recebem os números da semana.
 - Separação total entre empresas, provada por teste automático.
-- Sistema inteiro no Docker com um comando, já com quatro empresas de exemplo, as suas equipes, agendas e caixas.
+- Sistema inteiro no Docker com um comando, já com quatro empresas de exemplo, as suas equipes, agendas, caixas e 60 dias de histórico para o painel.
 
 ## Arquitetura
 
@@ -42,13 +45,13 @@ flowchart LR
     worker -->|SMTP| mailpit[Mailpit]
 ```
 
-- **Front (`web/`):** Next.js (App Router) com TypeScript, Tailwind, shadcn/ui e TanStack Query. O JWT fica num cookie `httpOnly` gravado pelo servidor do Next, que repassa as chamadas para a API. O JavaScript da página nunca vê o token.
+- **Front (`web/`):** Next.js (App Router) com TypeScript, Tailwind, shadcn/ui, TanStack Query e Recharts nos gráficos do painel. O JWT fica num cookie `httpOnly` gravado pelo servidor do Next, que repassa as chamadas para a API. O JavaScript da página nunca vê o token.
 - **API (`api/`):** ASP.NET Core (.NET 10) em camadas:
   - `Api.Balcao`: controllers, `Program.cs`, as policies de papel, a leitura da empresa do token e o filtro `[ModuloAtivo]`.
   - `Api.Balcao.Application`: services, DTOs, JWT, hash de senha, tokens de link e as tarefas da fila.
   - `Api.Balcao.Domain`: entidades com as regras de negócio, validações (FluentValidation) e contratos.
   - `Api.Balcao.Infrastructure`: EF Core, mapeamentos, migrations, repositórios, transação e envio de e-mail (MailKit).
-  - `Worker.Balcao`: roda as tarefas do Hangfire (e-mails e as rotinas da manhã) e mostra o painel da fila.
+  - `Worker.Balcao`: roda as tarefas do Hangfire (e-mails, as rotinas da manhã e o resumo de domingo) e mostra o painel da fila.
 - **Banco:** PostgreSQL. Tabelas e colunas em maiúsculas (`CONVITES`, `TENANT_ID`), dinheiro em `numeric(12,2)`, quantidades em `numeric(12,3)`, instantes em UTC (`timestamptz`) e vencimentos como dia do calendário (`date`). A fila do Hangfire fica no mesmo banco, no esquema `hangfire`.
 
 ## Como cada empresa vê só os próprios dados
@@ -74,6 +77,10 @@ Os testes de integração sobem um PostgreSQL novo no Docker (Testcontainers) e 
 | `EmpresaANaoVeRemarcaNemCancelaHorariosDaBNemUsaRecursoDela` | A empresa A não vê nem mexe nos horários da B, e não marca horário num recurso da B |
 | `EmpresaANaoVeNemPagaLancamentosDaBNemUsaClienteDela` | A empresa A não vê o caixa da B, não dá baixa nem exclui um lançamento dela, e não lança com um cliente da B |
 | `AtendenteSoConsultaEEmpresaANaoMexeNasMensalidadesDaB` | A empresa A não vê nem desativa as mensalidades da B |
+| `EmpresaBNaoVeOsNumerosDaAEPeriodoInvalidoDa400` | O painel de uma empresa soma só os dados dela |
+| `SegundaChamadaVemDoCacheMasSoDaPropriaEmpresa` | Duas empresas pedindo o mesmo período nunca recebem o painel guardado da outra |
+| `CsvDeLancamentosEPedidosComVirgulaDataDeBrasiliaESoDaPropriaEmpresa` | O CSV de uma empresa nunca traz linha de outra |
+| `DonoEGerenteRecebemOsNumerosDoPainelSoDaPropriaEmpresa` | O resumo de domingo de uma empresa só tem os números dela |
 | `TodaEntidadeComTenantIdTemFiltroGlobal` | Teste de unidade que falha se alguém criar uma tabela de negócio e esquecer o filtro |
 
 Removendo o filtro de propósito, os testes de separação falham. Com ele, passam.
@@ -88,10 +95,11 @@ O papel fica no vínculo pessoa + empresa, não na pessoa: a mesma conta pode se
 | Produtos e estoque | Sim | Sim | Só consulta |
 | Recursos da agenda (profissional, sala, imóvel) | Sim | Sim | Só consulta |
 | Financeiro e mensalidades | Sim | Sim | Só consulta |
+| Painel, CSV e resumo semanal | Sim | Sim | Não |
 | Convidar e remover equipe | Sim | Sim (remove só Atendentes) | Não |
 | Ligar e desligar módulos | Sim | Não | Não |
 
-Na API, cada regra é uma **policy** do ASP.NET Core (`PodeEditarEstoque`, `PodeEditarRecursos`, `PodeEditarFinanceiro`, `PodeGerenciarEquipe`, `PodeGerenciarModulos`), registrada num lugar só (`Autorizacao/Politicas.cs`). O endpoint só declara qual policy exige: `[Authorize(Policy = Politicas.PodeEditarEstoque)]`. O front tem o espelho dessas regras (`lib/permissoes.ts`, com testes no Vitest) só para esconder os botões; quem protege é a API.
+Na API, cada regra é uma **policy** do ASP.NET Core (`PodeEditarEstoque`, `PodeEditarRecursos`, `PodeEditarFinanceiro`, `PodeVerRelatorios`, `PodeGerenciarEquipe`, `PodeGerenciarModulos`), registrada num lugar só (`Autorizacao/Politicas.cs`). O endpoint só declara qual policy exige: `[Authorize(Policy = Politicas.PodeEditarEstoque)]`. O front tem o espelho dessas regras (`lib/permissoes.ts`, com testes no Vitest) só para esconder os botões; quem protege é a API.
 
 O JWT vale 1 hora, mas remover alguém da equipe precisa valer na hora. Por isso, a cada chamada, a API confere no banco se o vínculo do token ainda existe com o mesmo papel. Se não existe mais, a resposta é 401 e a pessoa precisa entrar de novo.
 
@@ -131,9 +139,9 @@ Mandar e-mail demora, e quem clicou em "Convidar" não deve ficar esperando. A A
 
 - **Na hora:** e-mail de convite e de senha nova. Cada tarefa marca `EmailEnviadoEm` depois do envio: se ela rodar de novo após uma falha, não manda um segundo e-mail.
 - **Agendada:** o lembrete do horário, 24 horas antes. A tarefa leva junto o início esperado: se o horário foi remarcado ou cancelado depois, ela não manda nada (a remarcação já agendou outra). Assim a API não precisa guardar nem apagar o id da tarefa no Hangfire.
-- **Repetidas:** às 6h de Brasília, a rotina do financeiro gera as mensalidades do mês e avisa quem está com mensalidade vencida; às 7h, o aviso de estoque baixo. Cada uma põe uma tarefa por empresa na fila: se uma empresa falhar, só ela é tentada de novo, e as outras não recebem nada duas vezes.
+- **Repetidas:** às 6h de Brasília, a rotina do financeiro gera as mensalidades do mês e avisa quem está com mensalidade vencida; às 7h, o aviso de estoque baixo; aos domingos às 18h, o resumo da semana para o Dono e os Gerentes. Cada uma põe uma tarefa por empresa na fila: se uma empresa falhar, só ela é tentada de novo, e as outras não recebem nada duas vezes.
 
-No painel do Hangfire (http://localhost:8081) dá para ver cada tarefa, o que falhou, as novas tentativas, os lembretes agendados e as rotinas da manhã, e disparar qualquer uma na hora.
+No painel do Hangfire (http://localhost:8081) dá para ver cada tarefa, o que falhou, as novas tentativas, os lembretes agendados e as rotinas repetidas, e disparar qualquer uma na hora.
 
 ## Pedido e estoque gravam juntos, ou nada grava
 
@@ -192,11 +200,55 @@ O evento roda dentro da transação da entrega: se a receita não grava, a entre
 | `GerarDuasVezesNaoDuplicaNemGeraDesativadaNemDeOutraEmpresa` | A rotina rodando duas vezes deixa um lançamento por mês, e só na empresa dela |
 | `VencidaAvisaOClienteUmaVezSoEPagaNoPrazoOuSemEmailNao` | O aviso de vencida sai uma vez, e só para quem deve e tem e-mail |
 
+## Painel: o banco soma, a tela desenha
+
+O painel nunca manda milhares de linhas para o navegador somar. Cada bloco é uma consulta de soma e agrupamento feita no PostgreSQL pelo EF Core (`RelatorioRepository`), e a API devolve só o resultado: um valor por dia, uma contagem por status, os 5 mais vendidos, as horas por recurso. O front (`/painel`) só desenha, com o Recharts.
+
+**O dia é o de Brasília, não o de UTC.** Um pedido às 23h30 de Brasília já é o dia seguinte em UTC. Por isso o agrupamento usa `AT TIME ZONE 'America/Sao_Paulo'` no próprio SQL, e o filtro de período chega como dias do calendário (`?de=2026-12-01&ate=2026-12-31`), que a API converte para instantes UTC só na consulta.
+
+**De onde vem cada número:**
+
+- **Faturamento:** receitas recebidas no Financeiro, pelo dia do pagamento. Vale para os quatro negócios: venda entregue, mensalidade, comissão.
+- **Pedidos por status:** pedidos feitos no período (orçamentos ficam de fora), cancelados incluídos.
+- **Mais vendidos:** os 5 que mais faturaram em pedidos entregues.
+- **Ocupação da agenda:** horas marcadas (sem as canceladas) divididas pelas horas abertas, das 8h às 20h, de segunda a sábado, por recurso.
+- **Clientes novos:** cadastros por dia.
+
+Cada número vem com o do período anterior de mesmo tamanho, para a comparação. O bloco de um módulo desligado não aparece, e com Relatórios desligado a API responde 403.
+
+**Índices:** uma consulta por período precisa de um índice que comece pela empresa e siga pela data. A etapa criou `(TENANT_ID, PAGO_EM)` em `LANCAMENTOS` e `(TENANT_ID, DATA_CADASTRO)` em `CLIENTES` (pedidos e horários já tinham os seus). O `EXPLAIN` do faturamento mostra o PostgreSQL usando o índice novo:
+
+```
+HashAggregate
+  Group Key: (("PAGO_EM" AT TIME ZONE 'America/Sao_Paulo'))::date
+  ->  Bitmap Heap Scan on "LANCAMENTOS"
+        Filter: ("TIPO" = 'Receita')
+        ->  Bitmap Index Scan on "IX_LANCAMENTOS_TENANT_ID_PAGO_EM"
+              Index Cond: (("TENANT_ID" = ...) AND ("PAGO_EM" >= ...) AND ("PAGO_EM" < ...))
+```
+
+**Cache de 60 segundos:** o painel calculado fica na memória da API (`IMemoryCache`). A chave leva a empresa, o período e os módulos ligados: sem a empresa na chave, duas empresas pedindo o mesmo período receberiam o mesmo painel. A tela mostra "Atualizado às 14:32"; uma venda nova leva até 1 minuto para aparecer.
+
+**CSV:** `lancamentos.csv` e `pedidos.csv`, com separador `;`, vírgula nos centavos, datas de Brasília e BOM UTF-8, para o Excel em português abrir os acentos. Um texto com `;` ou aspas vai entre aspas, e um texto que começa com `=`, `+`, `-` ou `@` ganha um apóstrofo, para o Excel não executar como fórmula o que alguém digitou num cadastro.
+
+**Resumo semanal:** todo domingo às 18h, a tarefa `ResumoSemanalTarefa` usa o mesmo `RelatorioService` do painel com os últimos 7 dias e manda os números ao Dono e aos Gerentes de cada empresa, mais o total a receber vencido.
+
+| Teste | O que prova |
+| --- | --- |
+| `FaturamentoSomaCentavosNoDiaDeBrasilia` | Um pagamento às 23h30 de Brasília conta no dia certo, e as somas batem centavo por centavo |
+| `PedidosPorStatusEMaisVendidosSoComOsEntregues` | Orçamento não conta, cancelado não fatura, e os mais vendidos saem só dos entregues |
+| `OcupacaoDividePelasHorasAbertasDeSegundaASabado` | 4,5 horas marcadas em 72 abertas dão 6,25%, e o horário cancelado não entra |
+| `AtendenteNaoVeEModuloDesligadoTiraOBloco` | O Atendente recebe 403; sem Agenda, some a ocupação; sem Relatórios, o painel inteiro dá 403 |
+| `SegundaChamadaVemDoCacheMasSoDaPropriaEmpresa` | A segunda chamada vem do cache, e outra empresa nunca recebe o painel guardado |
+| `TextoComPontoEVirgulaOuAspasNaoQuebraAColuna` | Teste de unidade do CSV: aspas, `;` e fórmulas não quebram o arquivo |
+| `DonoEGerenteRecebemOsNumerosDoPainelSoDaPropriaEmpresa` | O resumo vai para Dono e Gerente, não para o Atendente, com os mesmos números do painel |
+
+
 Todos os testes passam:
 
 ```
-Aprovado!  – Com falha: 0, Aprovado: 117, Total: 117 - Api.Balcao.UnitTests.dll
-Aprovado!  – Com falha: 0, Aprovado: 82, Total: 82 - Api.Balcao.IntegrationTests.dll
+Aprovado!  – Com falha: 0, Aprovado: 122, Total: 122 - Api.Balcao.UnitTests.dll
+Aprovado!  – Com falha: 0, Aprovado: 90, Total: 90 - Api.Balcao.IntegrationTests.dll
 ```
 
 O GitHub Actions roda esses testes, o lint, os testes do front (Vitest) e o build do front em todo push e pull request.
@@ -220,7 +272,7 @@ docker compose up -d --build
 
 O Mailpit e o painel do Hangfire só abrem no próprio computador.
 
-Na primeira subida, com o banco vazio, a API cria as tabelas e as quatro empresas de exemplo. Os exemplos só são criados com o banco vazio: quem já tinha subido uma versão anterior precisa de `docker compose down -v` para ver as equipes, as agendas e os caixas de exemplo. Esse comando apaga o banco local (todos os dados dele), e o próximo `up` cria tudo de novo.
+Na primeira subida, com o banco vazio, a API cria as tabelas e as quatro empresas de exemplo. Os exemplos só são criados com o banco vazio: quem já tinha subido uma versão anterior precisa de `docker compose down -v` para ver as equipes, as agendas, os caixas e o histórico do painel. Esse comando apaga o banco local (todos os dados dele), e o próximo `up` cria tudo de novo.
 
 ### Logins de exemplo (dados de teste)
 
@@ -228,20 +280,22 @@ Todos com a senha `Balcao@2026` (variável `SENHA_DOS_EXEMPLOS` do `.env`):
 
 | Empresa | Email | Papel | O que ver |
 | --- | --- | --- | --- |
-| Tijolo (hamburgueria) | `dono@tijolo.test` | Dono | Tudo: pedidos, estoque com água e blend baixos, caixa com a venda entregue e as despesas do mês, equipe com um convite pendente, módulos |
+| Tijolo (hamburgueria) | `dono@tijolo.test` | Dono | O painel com 60 dias de vendas; pedidos, estoque com água e blend baixos, caixa com a venda entregue e as despesas do mês, equipe com um convite pendente, módulos |
 | Tijolo | `gerente@tijolo.test` | Gerente | Estoque e equipe, sem a tela de módulos |
 | Tijolo | `atendente@tijolo.test` | Atendente | Pedidos e clientes; produtos só para consulta |
 | Prumo Materiais de Construção | `dono@prumo.test` | Dono | Um orçamento que virou venda (e receita no caixa), outro esperando o "Virar pedido" |
 | Prumo Materiais de Construção | `atendente@prumo.test` | Atendente | A mesma Prumo, sem os botões de estoque |
 | Tijolo e Prumo | `contador@exemplo.test` | Gerente nas duas | A escolha de empresa no login e a troca pelo topo |
-| Anilha (academia) | `dona@anilha.test` | Dono | A semana das aulas; as mensalidades dos alunos, com uma vencida; Pedidos e Estoque desligados |
-| Chave Certa Imóveis (imobiliária) | `dona@chavecerta.test` | Dono | As visitas da semana por imóvel; comissões a receber no caixa; Pedidos e Estoque desligados |
+| Anilha (academia) | `dona@anilha.test` | Dono | A ocupação de cada professor no painel; a semana das aulas; as mensalidades dos alunos, com uma vencida; Pedidos e Estoque desligados |
+| Chave Certa Imóveis (imobiliária) | `dona@chavecerta.test` | Dono | A ocupação de cada imóvel no painel; as visitas da semana; comissões a receber no caixa; Pedidos e Estoque desligados |
 
 Para ver um convite do começo ao fim: entre como `dono@tijolo.test`, convide um email qualquer em **Equipe**, abra o e-mail no Mailpit, clique no link e crie a senha.
 
 Para ver um lembrete: entre como `dona@anilha.test`, marque em **Agenda** um horário daqui a alguns dias para um cliente com e-mail, abra o painel do Hangfire em **Scheduled**, clique em "Enqueue now" e veja o e-mail no Mailpit.
 
 Para ver o aviso de mensalidade vencida: abra o painel do Hangfire em **Recurring Jobs**, marque `rotina-do-financeiro`, clique em "Trigger now" e veja no Mailpit o e-mail da aluna da Anilha que atrasou o mês passado.
+
+Para ver o resumo semanal: no mesmo **Recurring Jobs**, dispare `resumo-semanal`; o Mailpit recebe um e-mail por Dono e Gerente de cada empresa (o Atendente não recebe).
 
 ## Desenvolvimento
 
@@ -273,7 +327,7 @@ Nos dois `appsettings.Development.json`, troque a senha do banco pela do seu `.e
 
 ```powershell
 dotnet test api/Api.Balcao.slnx   # precisa do Docker aberto (Testcontainers)
-cd web; npm test                  # Vitest: total do pedido, permissões por papel e datas da agenda e do financeiro
+cd web; npm test                  # Vitest: total do pedido, permissões por papel, datas da agenda e do financeiro e atalhos de período do painel
 ```
 
 Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na hora, para o teste ler o link do e-mail logo depois da resposta. As tarefas agendadas (o lembrete) ficam guardadas com o horário, e o teste decide quando rodar, sem esperar 24 horas.
@@ -295,6 +349,10 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 - **Calendário sem biblioteca:** a grade da semana é CSS Grid do Tailwind; as contas de data são funções pequenas e testadas.
 - **Evento dentro do processo, sem fila:** o Pedido e o Financeiro moram na mesma API, então o evento chama quem reage na hora, dentro da mesma transação. Uma fila (ou outro serviço) só faria sentido com os módulos em processos separados.
 - **Mensalidade como regra, mês como lançamento:** mudar o valor ou desativar vale para os próximos meses, sem reescrever o que já foi lançado.
+- **Somas no banco, desenho na tela:** o painel faz `GROUP BY` com `SUM` e `COUNT` no PostgreSQL pelo EF Core (sem Dapper: nenhuma consulta ficou complicada), e o navegador recebe só uns 30 números por gráfico.
+- **Cache na memória da API (`IMemoryCache`), não Redis:** com uma API só, basta; com várias, cada uma teria o seu, e o pior caso é calcular de novo.
+- **Ocupação com horário fixo (8h às 20h, segunda a sábado):** o sistema ainda não tem horário de funcionamento por empresa; quando tiver, a conta troca num lugar só.
+- **Histórico de exemplo sorteado com semente fixa:** o mesmo `Random(semente)` gera sempre as mesmas vendas e aulas, então o teste dos exemplos confere números estáveis.
 - **Regras de negócio na entidade:** `Pedido`, `Convite`, `Agendamento`, `Lancamento`, `Mensalidade` e `Perfil.PodeRemover` guardam as regras, com testes de unidade sem banco.
 - **Estoque como soma de movimentos** e **preço do dia no item** do pedido.
 - **Dinheiro em `decimal`**, arredondado em centavos no item. No front, o total é calculado em números inteiros.
@@ -308,6 +366,6 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 | API | ASP.NET Core (.NET 10), EF Core, FluentValidation, JWT, Scalar (OpenAPI) |
 | Tarefas e e-mail | Hangfire (fila no PostgreSQL), MailKit, Mailpit |
 | Banco | PostgreSQL 17 |
-| Front | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query |
+| Front | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
 | Testes | xUnit, FluentAssertions, Bogus, WebApplicationFactory, Testcontainers, Vitest |
 | Infra | Docker, docker compose, GitHub Actions |
