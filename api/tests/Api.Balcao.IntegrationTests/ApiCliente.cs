@@ -64,6 +64,12 @@ namespace Api.Balcao.IntegrationTests
             }
         }
 
+        /// <summary>
+        /// Lê um claim do token do HttpClient logado (ex.: "email", "tenantId", "sub").
+        /// </summary>
+        public static string ClaimDoToken(HttpClient http, string nome) =>
+            new JsonWebToken(http.DefaultRequestHeaders.Authorization!.Parameter!).GetClaim(nome).Value;
+
         public static async Task<Guid> CriarClienteAsync(HttpClient http, object cliente)
         {
             var resposta = await http.PostAsJsonAsync("/api/v1/clientes", cliente);

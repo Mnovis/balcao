@@ -68,9 +68,15 @@ namespace Api.Balcao.Application.Services
         //Método para trocar de empresa sem digitar a senha de novo (a pessoa já está logada)
         public async Task<AutenticarUsuarioResponse> TrocarEmpresa(TrocarEmpresaRequest request)
         {
-            var usuario = await usuarioRepository.ObterPorIdAsync(tenantAtual.UsuarioId ?? Guid.Empty);
+            return await EntrarNaEmpresa(tenantAtual.UsuarioId ?? Guid.Empty, request.empresaId);
+        }
 
-            var vinculo = usuario?.Vinculos?.FirstOrDefault(v => v.EmpresaId == request.empresaId)
+        //Método para gerar o acesso da pessoa numa empresa dela (troca de empresa e aceite de convite)
+        public async Task<AutenticarUsuarioResponse> EntrarNaEmpresa(Guid usuarioId, Guid empresaId)
+        {
+            var usuario = await usuarioRepository.ObterPorIdAsync(usuarioId);
+
+            var vinculo = usuario?.Vinculos?.FirstOrDefault(v => v.EmpresaId == empresaId)
                 ?? throw new UnauthorizedAccessException("Você não faz parte desta empresa.");
 
             return GerarAcesso(usuario!, vinculo);

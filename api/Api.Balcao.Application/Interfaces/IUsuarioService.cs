@@ -10,6 +10,11 @@ namespace Api.Balcao.Application.Interfaces
 
         Task<AutenticarUsuarioResponse> TrocarEmpresa(TrocarEmpresaRequest request);
 
+        /// <summary>
+        /// Gera o acesso (token) da pessoa numa empresa dela. Usado depois do aceite do convite.
+        /// </summary>
+        Task<AutenticarUsuarioResponse> EntrarNaEmpresa(Guid usuarioId, Guid empresaId);
+
         #endregion
     }
 }

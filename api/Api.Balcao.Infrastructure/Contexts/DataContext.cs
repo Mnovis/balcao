@@ -25,6 +25,7 @@ namespace Api.Balcao.Infrastructure.Contexts
             modelBuilder.Entity<MovimentoEstoque>().HasQueryFilter(m => m.TenantId == TenantIdAtual);
             modelBuilder.Entity<Pedido>().HasQueryFilter(p => p.TenantId == TenantIdAtual);
             modelBuilder.Entity<ItemPedido>().HasQueryFilter(i => i.TenantId == TenantIdAtual);
+            modelBuilder.Entity<Convite>().HasQueryFilter(c => c.TenantId == TenantIdAtual);
 
             #endregion
         }

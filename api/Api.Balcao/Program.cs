@@ -6,6 +6,8 @@ using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
 using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Services;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +62,8 @@ builder.Services.AddScoped<IModuloService, ModuloService>();
 builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IEstoqueService, EstoqueService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
+builder.Services.AddScoped<IConviteService, ConviteService>();
+builder.Services.AddScoped<IEquipeService, EquipeService>();
 builder.Services.AddScoped<DadosDeExemplo>();
 
 //Repositórios
@@ -73,6 +77,13 @@ builder.Services.AddScoped<IMovimentoEstoqueRepository, MovimentoEstoqueReposito
 builder.Services.AddScoped<ITransacao, Transacao>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
 builder.Services.AddScoped<IVinculoRepository, VinculoRepository>();
+builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
+
+//Fila de tarefas (Hangfire) guardada no próprio PostgreSQL. A API só põe tarefas na fila;
+//quem roda é o worker (Worker.Balcao).
+builder.Services.AddHangfire(config => config
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
 
 #endregion
 

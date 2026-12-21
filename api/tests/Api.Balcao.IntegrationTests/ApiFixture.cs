@@ -1,4 +1,6 @@
+using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
+using Hangfire;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -23,10 +25,19 @@ namespace Api.Balcao.IntegrationTests
             builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
             builder.UseSetting("Jwt:Chave", "chave-so-dos-testes-com-mais-de-32-caracteres");
 
-            //Liga os controllers que só existem nos testes (ex.: ModuloDeTesteController)
             builder.ConfigureTestServices(services =>
-                services.AddControllers().AddApplicationPart(typeof(ApiFixture).Assembly));
+            {
+                //Liga os controllers que só existem nos testes (ex.: ModuloDeTesteController)
+                services.AddControllers().AddApplicationPart(typeof(ApiFixture).Assembly);
+
+                //E-mails caem numa caixa em memória e as tarefas da fila rodam na hora
+                services.AddSingleton<CaixaDeEmailFalsa>();
+                services.AddSingleton<IEmailService>(sp => sp.GetRequiredService<CaixaDeEmailFalsa>());
+                services.AddSingleton<IBackgroundJobClient, FilaNaHora>();
+            });
         }
+
+        public CaixaDeEmailFalsa Emails => Services.GetRequiredService<CaixaDeEmailFalsa>();
 
         public async Task InitializeAsync()
         {

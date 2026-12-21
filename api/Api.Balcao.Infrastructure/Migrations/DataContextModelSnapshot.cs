@@ -65,6 +65,71 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("CLIENTES", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Convite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime?>("AceitoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ACEITO_EM");
+
+                    b.Property<DateTime?>("CanceladoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CANCELADO_EM");
+
+                    b.Property<Guid>("ConvidadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CONVIDADO_POR_ID");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("EMAIL");
+
+                    b.Property<DateTime?>("EmailEnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("EMAIL_ENVIADO_EM");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("EXPIRA_EM");
+
+                    b.Property<Guid>("PerfilId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("PERFIL_ID");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("TOKEN_HASH");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConvidadoPorId");
+
+                    b.HasIndex("PerfilId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Email");
+
+                    b.ToTable("CONVITES", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -460,6 +525,33 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Convite", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Usuario", "ConvidadoPor")
+                        .WithMany()
+                        .HasForeignKey("ConvidadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Perfil", "Perfil")
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ConvidadoPor");
+
+                    b.Navigation("Empresa");
+
+                    b.Navigation("Perfil");
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.ItemPedido", b =>
