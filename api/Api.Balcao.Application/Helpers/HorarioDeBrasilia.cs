@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Api.Balcao.Application.Helpers
 {
     /// <summary>
-    /// O banco guarda UTC. Só textos que a pessoa lê (mensagens de erro e e-mails) passam por aqui.
+    /// O banco guarda UTC. Só textos que a pessoa lê (mensagens de erro e e-mails) e o "hoje"
+    /// do calendário passam por aqui.
     /// </summary>
     public static class HorarioDeBrasilia
     {
@@ -12,6 +13,11 @@ namespace Api.Balcao.Application.Helpers
 
         public static DateTime Converter(DateTime utc) =>
             TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Fuso);
+
+        /// <summary>
+        /// O dia de hoje no calendário de Brasília (o vencimento é comparado com ele).
+        /// </summary>
+        public static DateOnly Hoje() => DateOnly.FromDateTime(Converter(DateTime.UtcNow));
 
         /// <summary>
         /// "das 14:00 às 15:00 de 22/12"

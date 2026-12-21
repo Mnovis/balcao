@@ -13,7 +13,8 @@ namespace Api.Balcao.Application.Services
     public class ClienteService(
         IClienteRepository clienteRepository,
         IPedidoRepository pedidoRepository,
-        IAgendamentoRepository agendamentoRepository) : IClienteService
+        IAgendamentoRepository agendamentoRepository,
+        ILancamentoRepository lancamentoRepository) : IClienteService
     {
         public async Task<ClienteResponse> CriarCliente(ClienteRequest request)
         {
@@ -41,10 +42,12 @@ namespace Api.Balcao.Application.Services
         {
             var cliente = await ObterClienteOuErro(id);
 
-            //Pedidos e horários antigos apontam para o cliente: apagar quebraria o histórico
-            if (await pedidoRepository.ExisteDoClienteAsync(cliente.Id) || await agendamentoRepository.ExisteDoClienteAsync(cliente.Id))
+            //Pedidos, horários e lançamentos antigos apontam para o cliente: apagar quebraria o histórico
+            if (await pedidoRepository.ExisteDoClienteAsync(cliente.Id)
+                || await agendamentoRepository.ExisteDoClienteAsync(cliente.Id)
+                || await lancamentoRepository.ExisteDoClienteAsync(cliente.Id))
             {
-                throw new ConflitoException("Este cliente tem pedidos, orçamentos ou horários e não pode ser excluído.");
+                throw new ConflitoException("Este cliente tem pedidos, horários ou lançamentos e não pode ser excluído.");
             }
 
             await clienteRepository.ExcluirAsync(cliente);

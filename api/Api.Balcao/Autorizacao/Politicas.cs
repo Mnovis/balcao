@@ -20,6 +20,9 @@ namespace Api.Balcao.Autorizacao
         //Cadastrar, editar e desativar os recursos da agenda. O Atendente só marca horários.
         public const string PodeEditarRecursos = "PodeEditarRecursos";
 
+        //Lançar, editar, excluir e dar baixa no financeiro. O Atendente só consulta.
+        public const string PodeEditarFinanceiro = "PodeEditarFinanceiro";
+
         //Ligar e desligar módulos: só o Dono
         public const string PodeGerenciarModulos = "PodeGerenciarModulos";
 
@@ -29,6 +32,7 @@ namespace Api.Balcao.Autorizacao
                 .AddPolicy(PodeEditarEstoque, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarEquipe, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeEditarRecursos, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
+                .AddPolicy(PodeEditarFinanceiro, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarModulos, policy => policy.RequireRole(Perfil.Dono));
         }
 

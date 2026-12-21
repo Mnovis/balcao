@@ -1,0 +1,42 @@
+using Api.Balcao.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Api.Balcao.Infrastructure.Mappings
+{
+    public class LancamentoMap : IEntityTypeConfiguration<Lancamento>
+    {
+        public void Configure(EntityTypeBuilder<Lancamento> builder)
+        {
+            builder.ToTable("LANCAMENTOS");
+
+            builder.HasKey(l => l.Id);
+
+            builder.Property(l => l.Id).HasColumnName("ID");
+            builder.Property(l => l.TenantId).HasColumnName("TENANT_ID").IsRequired();
+            builder.Property(l => l.Tipo).HasColumnName("TIPO").HasConversion<string>().HasMaxLength(15).IsRequired();
+            builder.Property(l => l.Descricao).HasColumnName("DESCRICAO").HasMaxLength(150).IsRequired();
+            builder.Property(l => l.Categoria).HasColumnName("CATEGORIA").HasMaxLength(50).IsRequired();
+            //Dinheiro em numeric(12,2), nunca float: float erra centavos
+            builder.Property(l => l.Valor).HasColumnName("VALOR").HasPrecision(12, 2).IsRequired();
+            //DateOnly vira "date" no PostgreSQL: um dia do calendário, sem hora nem fuso
+            builder.Property(l => l.Vencimento).HasColumnName("VENCIMENTO").IsRequired();
+            builder.Property(l => l.PagoEm).HasColumnName("PAGO_EM");
+            builder.Property(l => l.ClienteId).HasColumnName("CLIENTE_ID");
+            builder.Property(l => l.DataCadastro).HasColumnName("DATA_CADASTRO").IsRequired();
+
+            //O caixa do mês: empresa e vencimento, nessa ordem
+            builder.HasIndex(l => new { l.TenantId, l.Vencimento });
+
+            builder.HasOne<Empresa>()
+                .WithMany()
+                .HasForeignKey(l => l.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(l => l.Cliente)
+                .WithMany()
+                .HasForeignKey(l => l.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}
