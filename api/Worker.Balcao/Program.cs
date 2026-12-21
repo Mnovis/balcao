@@ -46,6 +46,9 @@ tarefasRepetidas.AddOrUpdate<RotinaDoFinanceiroTarefa>(
 tarefasRepetidas.AddOrUpdate<AvisoEstoqueBaixoTarefa>(
     AvisoEstoqueBaixoTarefa.Id, tarefa => tarefa.ExecutarAsync(), AvisoEstoqueBaixoTarefa.Horario, horarioDeBrasilia);
 
+tarefasRepetidas.AddOrUpdate<ResumoSemanalTarefa>(
+    ResumoSemanalTarefa.Id, tarefa => tarefa.ExecutarAsync(), ResumoSemanalTarefa.Horario, horarioDeBrasilia);
+
 #endregion
 
 //Painel do Hangfire na raiz: http://localhost:8081

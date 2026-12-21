@@ -37,6 +37,9 @@ namespace Api.Balcao.Application.Tarefas
             services.AddScoped<IClienteRepository, ClienteRepository>();
             services.AddScoped<IProdutoService, ProdutoService>();
             services.AddScoped<IMensalidadeService, MensalidadeService>();
+            services.AddScoped<IRelatorioRepository, RelatorioRepository>();
+            services.AddScoped<IRelatorioService, RelatorioService>();
+            services.AddMemoryCache(); //o RelatorioService guarda o painel; no worker, só a tarefa usa
 
             return services;
         }
