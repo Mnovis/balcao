@@ -1,3 +1,5 @@
+using Api.Balcao.Application.Eventos;
+using Api.Balcao.Domain.Eventos;
 using Api.Balcao.Application.Helpers;
 using Api.Balcao.Autorizacao;
 using Api.Balcao.Application.Interfaces;
@@ -63,6 +65,10 @@ builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IRecursoService, RecursoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 builder.Services.AddScoped<ILancamentoService, LancamentoService>();
+
+//Eventos entre módulos: quem reage a cada evento se registra aqui
+builder.Services.AddScoped<IEventos, PublicadorDeEventos>();
+builder.Services.AddScoped<IReagirA<PedidoEntregue>, ReceitaDoPedido>();
 builder.Services.AddScoped<IEstoqueService, EstoqueService>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IConviteService, ConviteService>();

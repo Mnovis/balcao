@@ -30,7 +30,7 @@ namespace Api.Balcao.Application.Services
         public async Task<LancamentoResponse> AtualizarLancamento(Guid id, LancamentoRequest request)
         {
             var lancamento = await ObterLancamentoOuErro(id);
-            lancamento.GarantirEmAberto("editar");
+            lancamento.GarantirEditavel("editar");
 
             Preencher(lancamento, request);
             await Validar(lancamento);
@@ -43,7 +43,7 @@ namespace Api.Balcao.Application.Services
         public async Task<LancamentoResponse> ExcluirLancamento(Guid id)
         {
             var lancamento = await ObterLancamentoOuErro(id);
-            lancamento.GarantirEmAberto("excluir");
+            lancamento.GarantirEditavel("excluir");
 
             await lancamentoRepository.ExcluirAsync(lancamento);
 
@@ -162,6 +162,7 @@ namespace Api.Balcao.Application.Services
                 lancamento.Pago ? "Pago" : lancamento.VencidoEm(hoje) ? "Vencido" : "Aberto",
                 lancamento.ClienteId,
                 lancamento.Cliente?.Nome,
+                lancamento.PedidoId,
                 lancamento.DataCadastro
             );
 

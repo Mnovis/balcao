@@ -19,6 +19,7 @@ namespace Api.Balcao.Domain.Interfaces
 
         Task<ResumoDoMes> ObterResumoAsync(DateOnly de, DateOnly ate, DateOnly hoje);
         Task<bool> ExisteDoClienteAsync(Guid clienteId);
+        Task<bool> ExisteDoPedidoAsync(Guid pedidoId);
 
         #endregion
     }

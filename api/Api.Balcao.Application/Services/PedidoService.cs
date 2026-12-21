@@ -2,6 +2,7 @@ using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Enums;
+using Api.Balcao.Domain.Eventos;
 using Api.Balcao.Domain.Exceptions;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Domain.Validators;
@@ -20,6 +21,7 @@ namespace Api.Balcao.Application.Services
         IClienteRepository clienteRepository,
         IMovimentoEstoqueRepository movimentoRepository,
         IModuloAtivoRepository moduloAtivoRepository,
+        IEventos eventos,
         ITransacao transacao) : IPedidoService
     {
         //Método para criar um pedido (baixa o estoque na hora) ou um orçamento (não mexe no estoque)
@@ -86,10 +88,15 @@ namespace Api.Balcao.Application.Services
         //Método para o próximo passo: Recebido, Em preparo, Pronto, Entregue
         public async Task<PedidoResponse> AvancarPedido(Guid id)
         {
-            return await AlterarPedido(id, pedido =>
+            return await AlterarPedido(id, async pedido =>
             {
                 pedido.Avancar();
-                return Task.CompletedTask;
+
+                //Dentro da transação do pedido: se a reação (a receita) falhar, a entrega também não grava
+                if (pedido.Status == StatusPedido.Entregue)
+                {
+                    await eventos.PublicarAsync(new PedidoEntregue(pedido.Id, pedido.ClienteId, pedido.Total, pedido.DataCadastro));
+                }
             });
         }
 

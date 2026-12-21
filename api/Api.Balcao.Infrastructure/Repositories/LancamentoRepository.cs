@@ -67,5 +67,10 @@ namespace Api.Balcao.Infrastructure.Repositories
         {
             return await dataContext.Set<Lancamento>().AnyAsync(l => l.ClienteId == clienteId);
         }
+
+        public async Task<bool> ExisteDoPedidoAsync(Guid pedidoId)
+        {
+            return await dataContext.Set<Lancamento>().AnyAsync(l => l.PedidoId == pedidoId);
+        }
     }
 }

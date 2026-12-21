@@ -297,6 +297,10 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("PAGO_EM");
 
+                    b.Property<Guid?>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("PEDIDO_ID");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("TENANT_ID");
@@ -319,6 +323,9 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("PedidoId")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "Vencimento");
 
@@ -805,6 +812,11 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.HasOne("Api.Balcao.Domain.Entities.Cliente", "Cliente")
                         .WithMany()
                         .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Pedido", null)
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)

@@ -25,7 +25,7 @@ namespace Api.Balcao.UnitTests.Entities
 
             lancamento.Invoking(l => l.Pagar(DateTime.UtcNow)).Should().Throw<ConflitoException>()
                 .WithMessage("Não é possível dar baixa em um lançamento já pago.");
-            lancamento.Invoking(l => l.GarantirEmAberto("excluir")).Should().Throw<ConflitoException>();
+            lancamento.Invoking(l => l.GarantirEditavel("excluir")).Should().Throw<ConflitoException>();
         }
 
         [Fact]

@@ -111,6 +111,53 @@ namespace Api.Balcao.IntegrationTests
             (await empresaB.DeleteAsync($"/api/v1/clientes/{clienteBId}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
         }
 
+        [Fact]
+        public async Task PedidoEntregueViraUmaReceitaPagaQueSoMudaPeloPedido()
+        {
+            var dono = await CriarEmpresaELogarAsync(api, "Caixa Pedido");
+            var lanche = await PedidosTests.CriarProdutoAsync(dono, "X-Tudo", 32.90m, controlaEstoque: false);
+            var cliente = await CriarClienteAsync(dono, new { nome = "Mesa 4" });
+            var criado = await PedidosTests.CriarPedidoAsync(dono, "Pedido", cliente, (lanche, 2));
+            var pedidoId = (await criado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+            //Em preparo e pronto ainda não são venda
+            await dono.PatchAsync($"/api/v1/pedidos/avancar/{pedidoId}", null);
+            await dono.PatchAsync($"/api/v1/pedidos/avancar/{pedidoId}", null);
+            (await dono.GetFromJsonAsync<List<JsonElement>>("/api/v1/lancamentos")).Should().BeEmpty();
+
+            (await dono.PatchAsync($"/api/v1/pedidos/avancar/{pedidoId}", null)).EnsureSuccessStatusCode();
+
+            var receita = (await dono.GetFromJsonAsync<List<JsonElement>>("/api/v1/lancamentos")).Should().ContainSingle().Subject;
+            receita.GetProperty("tipo").GetString().Should().Be("Receita");
+            receita.GetProperty("categoria").GetString().Should().Be("Venda");
+            receita.GetProperty("valor").GetDecimal().Should().Be(65.80m);
+            receita.GetProperty("situacao").GetString().Should().Be("Pago");
+            receita.GetProperty("clienteNome").GetString().Should().Be("Mesa 4");
+            receita.GetProperty("pedidoId").GetGuid().Should().Be(pedidoId);
+
+            var id = receita.GetProperty("id").GetGuid();
+            var editar = await dono.PutAsJsonAsync($"/api/v1/lancamentos/{id}", Corpo("Receita", "Outra", "Venda", 1m, "2099-01-01"));
+            editar.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await editar.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensagem").GetString()
+                .Should().Be("Não é possível editar a receita de um pedido: ela vem do pedido entregue.");
+            (await dono.DeleteAsync($"/api/v1/lancamentos/{id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        }
+
+        [Fact]
+        public async Task ComFinanceiroDesligadoEntregarNaoCriaReceita()
+        {
+            var dono = await CriarEmpresaELogarAsync(api, "Caixa Desligado");
+            var lanche = await PedidosTests.CriarProdutoAsync(dono, "X-Salada", 28m, controlaEstoque: false);
+            var criado = await PedidosTests.CriarPedidoAsync(dono, "Pedido", null, (lanche, 1));
+            var pedidoId = (await criado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+            (await dono.PutAsJsonAsync("/api/v1/modulos/financeiro", new { ativo = false })).EnsureSuccessStatusCode();
+            for (var i = 0; i < 3; i++) (await dono.PatchAsync($"/api/v1/pedidos/avancar/{pedidoId}", null)).EnsureSuccessStatusCode();
+            (await dono.PutAsJsonAsync("/api/v1/modulos/financeiro", new { ativo = true })).EnsureSuccessStatusCode();
+
+            (await dono.GetFromJsonAsync<List<JsonElement>>("/api/v1/lancamentos")).Should().BeEmpty();
+        }
+
         #region Auxiliares
 
         private static object Corpo(string tipo, string descricao, string categoria, decimal valor, string vencimento) =>

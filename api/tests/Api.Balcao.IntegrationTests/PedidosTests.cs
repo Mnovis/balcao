@@ -215,7 +215,7 @@ namespace Api.Balcao.IntegrationTests
 
         #region Atalhos
 
-        private static async Task<Guid> CriarProdutoAsync(HttpClient http, string nome, decimal preco, decimal saldo = 0, bool controlaEstoque = true)
+        internal static async Task<Guid> CriarProdutoAsync(HttpClient http, string nome, decimal preco, decimal saldo = 0, bool controlaEstoque = true)
         {
             var resposta = await http.PostAsJsonAsync("/api/v1/produtos", new { nome, preco, unidade = "un", controlaEstoque });
             var id = await IdAsync(resposta);
@@ -228,7 +228,7 @@ namespace Api.Balcao.IntegrationTests
             return id;
         }
 
-        private static Task<HttpResponseMessage> CriarPedidoAsync(HttpClient http, string tipo, Guid? clienteId, params (Guid produtoId, decimal quantidade)[] itens)
+        internal static Task<HttpResponseMessage> CriarPedidoAsync(HttpClient http, string tipo, Guid? clienteId, params (Guid produtoId, decimal quantidade)[] itens)
         {
             return http.PostAsJsonAsync("/api/v1/pedidos", new
             {

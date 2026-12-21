@@ -33,6 +33,12 @@ namespace Api.Balcao.Domain.Entities
         public DateTime? PagoEm { get; set; }
 
         public Guid? ClienteId { get; set; }
+
+        /// <summary>
+        /// Preenchido quando a receita veio de um pedido entregue: ela só muda pelo pedido.
+        /// </summary>
+        public Guid? PedidoId { get; set; }
+
         public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
         public Cliente? Cliente { get; set; }
@@ -46,15 +52,21 @@ namespace Api.Balcao.Domain.Entities
 
         public void Pagar(DateTime agora)
         {
-            GarantirEmAberto("dar baixa em");
+            GarantirEditavel("dar baixa em");
             PagoEm = agora;
         }
 
         /// <summary>
         /// Lançamento pago não muda: o caixa do mês não pode mudar sem ninguém ver.
+        /// A receita de um pedido também não: ela acompanha o pedido.
         /// </summary>
-        public void GarantirEmAberto(string acao)
+        public void GarantirEditavel(string acao)
         {
+            if (PedidoId != null)
+            {
+                throw new ConflitoException($"Não é possível {acao} a receita de um pedido: ela vem do pedido entregue.");
+            }
+
             if (Pago)
             {
                 throw new ConflitoException($"Não é possível {acao} um lançamento já pago.");
