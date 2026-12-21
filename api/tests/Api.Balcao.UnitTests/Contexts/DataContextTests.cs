@@ -10,6 +10,7 @@ namespace Api.Balcao.UnitTests.Contexts
         private class SemEmpresa : ITenantAtual
         {
             public Guid? TenantId => null;
+            public Guid? UsuarioId => null;
         }
 
         /// <summary>

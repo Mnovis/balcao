@@ -16,10 +16,20 @@ namespace Api.Balcao.Infrastructure.Repositories
 
         public async Task<Usuario?> ObterPorEmailAsync(string email)
         {
-            return await dataContext.Set<Usuario>()
+            return await ComVinculos().FirstOrDefaultAsync(u => u.Email == email);
+        }
+
+        public async Task<Usuario?> ObterPorIdAsync(Guid id)
+        {
+            return await ComVinculos().FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        //Usuário com as empresas e os papéis dele (login e troca de empresa)
+        private IQueryable<Usuario> ComVinculos()
+        {
+            return dataContext.Set<Usuario>()
                 .Include(u => u.Vinculos!).ThenInclude(v => v.Empresa)
-                .Include(u => u.Vinculos!).ThenInclude(v => v.Perfil)
-                .FirstOrDefaultAsync(u => u.Email == email);
+                .Include(u => u.Vinculos!).ThenInclude(v => v.Perfil);
         }
     }
 }

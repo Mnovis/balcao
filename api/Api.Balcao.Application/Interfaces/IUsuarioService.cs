@@ -8,6 +8,8 @@ namespace Api.Balcao.Application.Interfaces
 
         Task<AutenticarUsuarioResponse> AutenticarUsuario(AutenticarUsuarioRequest request);
 
+        Task<AutenticarUsuarioResponse> TrocarEmpresa(TrocarEmpresaRequest request);
+
         #endregion
     }
 }

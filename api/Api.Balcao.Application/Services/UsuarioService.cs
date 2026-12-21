@@ -1,11 +1,15 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Helpers;
 using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Interfaces;
 
 namespace Api.Balcao.Application.Services
 {
-    public class UsuarioService(IUsuarioRepository usuarioRepository, JwtTokenHelper jwtTokenHelper) : IUsuarioService
+    public class UsuarioService(
+        IUsuarioRepository usuarioRepository,
+        ITenantAtual tenantAtual,
+        JwtTokenHelper jwtTokenHelper) : IUsuarioService
     {
         //Hash de uma senha qualquer, usado quando o email não existe: assim a resposta demora o
         //mesmo tempo e ninguém descobre quais emails têm conta medindo o tempo
@@ -25,10 +29,9 @@ namespace Api.Balcao.Application.Services
 
             #region Se o usuário não existir, a senha estiver errada ou não houver empresa: acesso negado
 
-            //Na etapa 1 cada pessoa tem uma empresa; a escolha entre várias chega com os convites
-            var vinculo = usuario?.Vinculos?.FirstOrDefault();
+            var vinculos = usuario?.Vinculos ?? [];
 
-            if (usuario == null || !senhaConfere || vinculo == null)
+            if (usuario == null || !senhaConfere || vinculos.Count == 0)
             {
                 //Mesma mensagem para todos os casos, para não revelar se o email existe
                 throw new ApplicationException("Acesso negado. Email ou senha inválidos.");
@@ -36,14 +39,50 @@ namespace Api.Balcao.Application.Services
 
             #endregion
 
-            #region Gerar o token do usuário
+            #region Escolher a empresa: a pedida, ou a única que a pessoa tem
 
-            var (accessToken, expiracao) = jwtTokenHelper.GerarToken(
-                usuario.Id, usuario.Email, vinculo.EmpresaId, vinculo.Perfil!.Nome);
+            Vinculo? vinculo;
+
+            if (request.empresaId is Guid empresaId)
+            {
+                vinculo = vinculos.FirstOrDefault(v => v.EmpresaId == empresaId)
+                    ?? throw new ApplicationException("Acesso negado. Você não faz parte desta empresa.");
+            }
+            else
+            {
+                vinculo = vinculos.Count == 1 ? vinculos[0] : null;
+            }
+
+            //Várias empresas e nenhuma escolhida: devolve a lista, sem token
+            if (vinculo == null)
+            {
+                return new AutenticarUsuarioResponse(
+                    usuario.Id, usuario.Nome, usuario.Email, null, null, null, DateTime.UtcNow, null, null, Empresas(usuario));
+            }
 
             #endregion
 
-            #region Retornar os dados do usuário autenticado
+            return GerarAcesso(usuario, vinculo);
+        }
+
+        //Método para trocar de empresa sem digitar a senha de novo (a pessoa já está logada)
+        public async Task<AutenticarUsuarioResponse> TrocarEmpresa(TrocarEmpresaRequest request)
+        {
+            var usuario = await usuarioRepository.ObterPorIdAsync(tenantAtual.UsuarioId ?? Guid.Empty);
+
+            var vinculo = usuario?.Vinculos?.FirstOrDefault(v => v.EmpresaId == request.empresaId)
+                ?? throw new UnauthorizedAccessException("Você não faz parte desta empresa.");
+
+            return GerarAcesso(usuario!, vinculo);
+        }
+
+        /// <summary>
+        /// Gera o token da empresa do vínculo e monta a resposta do login.
+        /// </summary>
+        private AutenticarUsuarioResponse GerarAcesso(Usuario usuario, Vinculo vinculo)
+        {
+            var (accessToken, expiracao) = jwtTokenHelper.GerarToken(
+                usuario.Id, usuario.Email, vinculo.EmpresaId, vinculo.Perfil!.Nome);
 
             return new AutenticarUsuarioResponse(
                     usuario.Id,
@@ -54,10 +93,18 @@ namespace Api.Balcao.Application.Services
                     vinculo.Perfil.Nome,
                     DateTime.UtcNow,
                     expiracao,
-                    accessToken
+                    accessToken,
+                    Empresas(usuario)
                 );
+        }
 
-            #endregion
+        //Todas as empresas da pessoa, em ordem alfabética (para a escolha e para o "trocar empresa")
+        private static List<EmpresaDoUsuarioResponse> Empresas(Usuario usuario)
+        {
+            return usuario.Vinculos!
+                .Select(v => new EmpresaDoUsuarioResponse(v.EmpresaId, v.Empresa!.Nome, v.Perfil!.Nome))
+                .OrderBy(e => e.empresa)
+                .ToList();
         }
     }
 }

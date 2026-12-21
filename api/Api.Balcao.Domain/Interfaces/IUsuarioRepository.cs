@@ -16,6 +16,11 @@ namespace Api.Balcao.Domain.Interfaces
         /// </summary>
         Task<Usuario?> ObterPorEmailAsync(string email);
 
+        /// <summary>
+        /// Busca pelo id trazendo os vínculos com empresa e perfil (usado na troca de empresa).
+        /// </summary>
+        Task<Usuario?> ObterPorIdAsync(Guid id);
+
         #endregion
     }
 }
