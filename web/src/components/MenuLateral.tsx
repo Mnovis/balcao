@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type NomeModulo, useModulos } from "@/hooks/useModulos";
-import { podeGerenciarModulos } from "@/lib/permissoes";
+import { podeGerenciarEquipe, podeGerenciarModulos } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
 type ItemMenu = {
@@ -17,6 +17,7 @@ const ITENS: ItemMenu[] = [
   { href: "/clientes", texto: "Clientes" },
   { href: "/pedidos", texto: "Pedidos", modulos: ["Pedidos"] },
   { href: "/produtos", texto: "Produtos", modulos: ["Pedidos", "Estoque"] },
+  { href: "/equipe", texto: "Equipe", permitido: podeGerenciarEquipe },
   { href: "/modulos", texto: "Módulos", permitido: podeGerenciarModulos },
 ];
 
