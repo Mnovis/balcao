@@ -6,7 +6,7 @@ SaaS multiempresa para pequenos negócios. Cada empresa (hamburgueria, academia,
 
 Projeto de portfólio full stack com foco em C#/.NET.
 
-**Status:** etapa 6 de 8 concluída (painel e relatórios). Próximas etapas: assinatura e demonstração no ar.
+**Status:** etapa 7 de 8 concluída (planos e assinatura). Próxima etapa: demonstração no ar.
 
 ## O que já funciona
 
@@ -30,6 +30,9 @@ Projeto de portfólio full stack com foco em C#/.NET.
 - **Painel:** a tela inicial do Dono e do Gerente, com faturamento por dia, pedidos por status, os mais vendidos, a ocupação da agenda e os clientes novos, cada número comparado com o período anterior. Filtro de 7 dias, 30 dias, este mês, mês passado ou datas livres.
 - **Exportar para CSV:** os lançamentos e os pedidos do período, num arquivo que o Excel em português abre com acentos e vírgula nos centavos.
 - **Resumo semanal por e-mail:** todo domingo às 18h, o Dono e os Gerentes recebem os números da semana.
+- **Planos Grátis e Pro:** o Grátis deixa ligar 2 módulos; o Pro libera todos. Quando o Pro acaba, nada é apagado: o que passa do limite fica bloqueado até o próximo pagamento.
+- **Assinatura pelo Stripe** em modo de teste: checkout, portal do cliente para trocar o cartão ou cancelar, e webhook com a assinatura do aviso conferida.
+- **Administrador da plataforma:** vê todas as empresas, o plano e o tamanho de cada uma, sem os dados de negócio.
 - Separação total entre empresas, provada por teste automático.
 - Sistema inteiro no Docker com um comando, já com quatro empresas de exemplo, as suas equipes, agendas, caixas e 60 dias de histórico para o painel.
 
@@ -43,6 +46,8 @@ flowchart LR
     api -->|põe a tarefa na fila| banco
     worker[Worker.Balcao<br/>Hangfire] -->|pega as tarefas| banco
     worker -->|SMTP| mailpit[Mailpit]
+    api -->|checkout e portal| stripe[Stripe<br/>modo de teste]
+    stripe -->|webhook assinado| api
 ```
 
 - **Front (`web/`):** Next.js (App Router) com TypeScript, Tailwind, shadcn/ui, TanStack Query e Recharts nos gráficos do painel. O JWT fica num cookie `httpOnly` gravado pelo servidor do Next, que repassa as chamadas para a API. O JavaScript da página nunca vê o token.
@@ -50,7 +55,7 @@ flowchart LR
   - `Api.Balcao`: controllers, `Program.cs`, as policies de papel, a leitura da empresa do token e o filtro `[ModuloAtivo]`.
   - `Api.Balcao.Application`: services, DTOs, JWT, hash de senha, tokens de link e as tarefas da fila.
   - `Api.Balcao.Domain`: entidades com as regras de negócio, validações (FluentValidation) e contratos.
-  - `Api.Balcao.Infrastructure`: EF Core, mapeamentos, migrations, repositórios, transação e envio de e-mail (MailKit).
+  - `Api.Balcao.Infrastructure`: EF Core, mapeamentos, migrations, repositórios, transação, envio de e-mail (MailKit) e a conversa com o Stripe (Stripe.net).
   - `Worker.Balcao`: roda as tarefas do Hangfire (e-mails, as rotinas da manhã e o resumo de domingo) e mostra o painel da fila.
 - **Banco:** PostgreSQL. Tabelas e colunas em maiúsculas (`CONVITES`, `TENANT_ID`), dinheiro em `numeric(12,2)`, quantidades em `numeric(12,3)`, instantes em UTC (`timestamptz`) e vencimentos como dia do calendário (`date`). A fila do Hangfire fica no mesmo banco, no esquema `hangfire`.
 
@@ -98,8 +103,9 @@ O papel fica no vínculo pessoa + empresa, não na pessoa: a mesma conta pode se
 | Painel, CSV e resumo semanal | Sim | Sim | Não |
 | Convidar e remover equipe | Sim | Sim (remove só Atendentes) | Não |
 | Ligar e desligar módulos | Sim | Não | Não |
+| Plano e assinatura | Sim | Não | Não |
 
-Na API, cada regra é uma **policy** do ASP.NET Core (`PodeEditarEstoque`, `PodeEditarRecursos`, `PodeEditarFinanceiro`, `PodeVerRelatorios`, `PodeGerenciarEquipe`, `PodeGerenciarModulos`), registrada num lugar só (`Autorizacao/Politicas.cs`). O endpoint só declara qual policy exige: `[Authorize(Policy = Politicas.PodeEditarEstoque)]`. O front tem o espelho dessas regras (`lib/permissoes.ts`, com testes no Vitest) só para esconder os botões; quem protege é a API.
+Na API, cada regra é uma **policy** do ASP.NET Core (`PodeEditarEstoque`, `PodeEditarRecursos`, `PodeEditarFinanceiro`, `PodeVerRelatorios`, `PodeGerenciarEquipe`, `PodeGerenciarModulos`, `PodeGerenciarPlano`), registrada num lugar só (`Autorizacao/Politicas.cs`). O endpoint só declara qual policy exige: `[Authorize(Policy = Politicas.PodeEditarEstoque)]`. O front tem o espelho dessas regras (`lib/permissoes.ts`, com testes no Vitest) só para esconder os botões; quem protege é a API.
 
 O JWT vale 1 hora, mas remover alguém da equipe precisa valer na hora. Por isso, a cada chamada, a API confere no banco se o vínculo do token ainda existe com o mesmo papel. Se não existe mais, a resposta é 401 e a pessoa precisa entrar de novo.
 
@@ -244,11 +250,43 @@ HashAggregate
 | `DonoEGerenteRecebemOsNumerosDoPainelSoDaPropriaEmpresa` | O resumo vai para Dono e Gerente, não para o Atendente, com os mesmos números do painel |
 
 
+## Planos e assinatura: o Stripe avisa, a API confere
+
+**Grátis e Pro.** Toda conta nasce no Grátis, com os módulos desligados, e o primeiro passo do Dono é escolher na tela **Módulos**. O Grátis deixa ligar 2 dos 5 módulos; o terceiro recebe 400 com "O plano Grátis permite 2 módulos. Assine o Pro para ligar mais." O Pro (R$ 49,00 por mês) libera todos.
+
+**Quando o Pro acaba, nada é apagado.** A regra é calculada a cada chamada (`Assinatura.ModulosQueValem`): no Grátis valem os 2 primeiros módulos ligados, na ordem do menu, e os outros aparecem como "Bloqueado pelo plano". Os dados continuam no banco; se o Dono pagar de novo, tudo volta como estava. O mesmo cálculo é usado pelo filtro `[ModuloAtivo]`, então a API recusa (403) o módulo bloqueado.
+
+**O pagamento, passo a passo:**
+
+1. O Dono clica em **Assinar o Pro**. A API cria uma sessão de checkout no Stripe com a empresa no `client_reference_id` e devolve a URL. O preço vai na própria sessão (`price_data`), sem nada a cadastrar no painel do Stripe.
+2. O Dono paga na página do Stripe e volta para `/plano?pagamento=ok`. A tela confere o plano a cada 2 segundos, por até 30.
+3. O Stripe avisa a API pelo webhook (`POST /api/v1/stripe/webhook`). A API:
+   - confere a assinatura do aviso (HMAC-SHA256 do corpo com o segredo do webhook) e recusa aviso com mais de 5 minutos, para ninguém liberar o Pro de graça nem reenviar um aviso antigo;
+   - ignora o aviso repetido: o id do aviso é a chave da tabela `EVENTOS_STRIPE`, gravada junto com a assinatura, no mesmo `SaveChanges`;
+   - não confia no conteúdo do aviso, que pode chegar fora de ordem: busca no Stripe o estado atual da assinatura e grava esse.
+4. **Gerenciar assinatura** abre o portal do cliente do Stripe, onde o Dono troca o cartão ou cancela. O cancelamento chega pelo mesmo webhook.
+
+O Pro vale com a assinatura ativa ou atrasada e dentro do período pago (`VALIDA_ATE`). Sem a chave do Stripe, o botão responde 503 e o resto do sistema funciona igual. Os testes usam um Stripe falso, mas a conferência da assinatura dos avisos é a de verdade, com um segredo de teste.
+
+**Administrador da plataforma.** Quem cuida do Balcão entra sem empresa e vê só a lista de empresas, com plano e tamanho (`/admin`), nunca os dados de negócio. O token dele não tem empresa, e todo `[Authorize]` sem policy exige uma, então ele não abre nenhuma tela de empresa.
+
+| Teste | O que prova |
+| --- | --- |
+| `TerceiroModuloNoGratisDa400ETrocarUmPorOutroPode` | O terceiro módulo é recusado, e trocar um por outro funciona |
+| `ProVencidoDeixaValerSoOsDoisPrimeirosSemDesligarNada` | Pro vencido: 2 módulos valem, os outros dão 403, e pagar de novo devolve tudo |
+| `OProDaEmpresaANaoLiberaNadaNaB` | O plano de uma empresa não muda nada na outra |
+| `AvisoComAssinaturaErradaOuAntigaDa400ENaoMudaNada` | Aviso com segredo errado, sem assinatura ou com 10 minutos é recusado |
+| `CheckoutPagoLigaOProEOMesmoAvisoDuasVezesGravaUmaVez` | O pagamento liga o Pro, e o aviso repetido não grava de novo |
+| `AvisoAtrasadoNaoDesfazOQueOStripeDizAgora` | Um aviso antigo de "incompleta" não derruba uma assinatura ativa |
+| `CancelamentoVoltaAoGratisEBloqueiaOTerceiroModulo` | Cancelar no portal volta ao Grátis e bloqueia o que passa do limite |
+| `DonoNaoVeAPlataformaEAdministradorNaoAbreTelaDeEmpresa` | O Dono recebe 403 em `/admin`, e o administrador recebe 403 nas telas de empresa |
+
+
 Todos os testes passam:
 
 ```
-Aprovado!  – Com falha: 0, Aprovado: 122, Total: 122 - Api.Balcao.UnitTests.dll
-Aprovado!  – Com falha: 0, Aprovado: 90, Total: 90 - Api.Balcao.IntegrationTests.dll
+Aprovado!  – Com falha: 0, Aprovado: 137, Total: 137 - Api.Balcao.UnitTests.dll
+Aprovado!  – Com falha: 0, Aprovado: 107, Total: 107 - Api.Balcao.IntegrationTests.dll
 ```
 
 O GitHub Actions roda esses testes, o lint, os testes do front (Vitest) e o build do front em todo push e pull request.
@@ -272,7 +310,7 @@ docker compose up -d --build
 
 O Mailpit e o painel do Hangfire só abrem no próprio computador.
 
-Na primeira subida, com o banco vazio, a API cria as tabelas e as quatro empresas de exemplo. Os exemplos só são criados com o banco vazio: quem já tinha subido uma versão anterior precisa de `docker compose down -v` para ver as equipes, as agendas, os caixas e o histórico do painel. Esse comando apaga o banco local (todos os dados dele), e o próximo `up` cria tudo de novo.
+Na primeira subida, com o banco vazio, a API cria as tabelas e as quatro empresas de exemplo. Os exemplos só são criados com o banco vazio: quem já tinha subido uma versão anterior precisa de `docker compose down -v` para ver as equipes, as agendas, os caixas, o histórico do painel e os planos. Esse comando apaga o banco local (todos os dados dele), e o próximo `up` cria tudo de novo.
 
 ### Logins de exemplo (dados de teste)
 
@@ -286,8 +324,9 @@ Todos com a senha `Balcao@2026` (variável `SENHA_DOS_EXEMPLOS` do `.env`):
 | Prumo Materiais de Construção | `dono@prumo.test` | Dono | Um orçamento que virou venda (e receita no caixa), outro esperando o "Virar pedido" |
 | Prumo Materiais de Construção | `atendente@prumo.test` | Atendente | A mesma Prumo, sem os botões de estoque |
 | Tijolo e Prumo | `contador@exemplo.test` | Gerente nas duas | A escolha de empresa no login e a troca pelo topo |
-| Anilha (academia) | `dona@anilha.test` | Dono | A ocupação de cada professor no painel; a semana das aulas; as mensalidades dos alunos, com uma vencida; Pedidos e Estoque desligados |
-| Chave Certa Imóveis (imobiliária) | `dona@chavecerta.test` | Dono | A ocupação de cada imóvel no painel; as visitas da semana; comissões a receber no caixa; Pedidos e Estoque desligados |
+| Anilha (academia) | `dona@anilha.test` | Dono | A ocupação de cada professor no painel; a semana das aulas; as mensalidades dos alunos, com uma vencida; Pedidos e Estoque desligados; Pro de cortesia (como Tijolo e Prumo) |
+| Chave Certa Imóveis (imobiliária) | `dona@chavecerta.test` | Dono | No plano Grátis, com Agenda e Financeiro (2 de 2): as visitas da semana e as comissões a receber no caixa. Ligar um terceiro módulo pede o Pro |
+| Plataforma | `admin@balcao.test` | Administrador | A lista das quatro empresas, com plano e tamanho |
 
 Para ver um convite do começo ao fim: entre como `dono@tijolo.test`, convide um email qualquer em **Equipe**, abra o e-mail no Mailpit, clique no link e crie a senha.
 
@@ -296,6 +335,22 @@ Para ver um lembrete: entre como `dona@anilha.test`, marque em **Agenda** um hor
 Para ver o aviso de mensalidade vencida: abra o painel do Hangfire em **Recurring Jobs**, marque `rotina-do-financeiro`, clique em "Trigger now" e veja no Mailpit o e-mail da aluna da Anilha que atrasou o mês passado.
 
 Para ver o resumo semanal: no mesmo **Recurring Jobs**, dispare `resumo-semanal`; o Mailpit recebe um e-mail por Dono e Gerente de cada empresa (o Atendente não recebe).
+
+### Pagamento de teste com o Stripe (opcional)
+
+Sem chave do Stripe, tudo funciona, menos o botão **Assinar o Pro** (responde 503). Para ver o pagamento de ponta a ponta, com uma conta do Stripe em **modo de teste** (nenhuma cobrança de verdade):
+
+1. No painel do Stripe, em modo de teste, copie a chave secreta (`sk_test_...`) para `STRIPE_CHAVE_SECRETA` no `.env`.
+2. Suba o Stripe CLI, que recebe os avisos do Stripe e repassa para a API local:
+
+   ```powershell
+   docker compose --profile stripe up -d
+   docker compose logs stripe-cli
+   ```
+
+3. Copie o segredo que aparece no log (`whsec_...`) para `STRIPE_SEGREDO_WEBHOOK` no `.env` e reinicie a API: `docker compose up -d api`.
+4. Entre como `dona@chavecerta.test`, abra **Plano** e clique em **Assinar o Pro**. Pague com o cartão de teste `4242 4242 4242 4242`, qualquer data futura e qualquer CVC.
+5. De volta ao Balcão, a tela mostra "Pagamento confirmado" e todos os módulos ficam liberados. Em **Gerenciar assinatura**, cancele para ver o plano voltar ao Grátis no fim do período.
 
 ## Desenvolvimento
 
@@ -327,7 +382,7 @@ Nos dois `appsettings.Development.json`, troque a senha do banco pela do seu `.e
 
 ```powershell
 dotnet test api/Api.Balcao.slnx   # precisa do Docker aberto (Testcontainers)
-cd web; npm test                  # Vitest: total do pedido, permissões por papel, datas da agenda e do financeiro e atalhos de período do painel
+cd web; npm test                  # Vitest: total do pedido, permissões por papel, datas da agenda e do financeiro, atalhos de período do painel e conferência do pagamento
 ```
 
 Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na hora, para o teste ler o link do e-mail logo depois da resposta. As tarefas agendadas (o lembrete) ficam guardadas com o horário, e o teste decide quando rodar, sem esperar 24 horas.
@@ -353,6 +408,9 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 - **Cache na memória da API (`IMemoryCache`), não Redis:** com uma API só, basta; com várias, cada uma teria o seu, e o pior caso é calcular de novo.
 - **Ocupação com horário fixo (8h às 20h, segunda a sábado):** o sistema ainda não tem horário de funcionamento por empresa; quando tiver, a conta troca num lugar só.
 - **Histórico de exemplo sorteado com semente fixa:** o mesmo `Random(semente)` gera sempre as mesmas vendas e aulas, então o teste dos exemplos confere números estáveis.
+- **Limite do plano calculado na hora, sem desligar nada:** o fim do Pro não apaga nem desliga módulos no banco; a regra decide o que vale a cada chamada, e pagar de novo devolve tudo.
+- **Webhook que busca o estado atual:** o Stripe não garante a ordem dos avisos, então o aviso só diz "algo mudou nesta assinatura" e a API pergunta ao Stripe como ela está agora.
+- **Preço na sessão de checkout (`price_data`):** nada a cadastrar no painel do Stripe para rodar o projeto. A API se recusa a subir com uma chave `sk_live_`.
 - **Regras de negócio na entidade:** `Pedido`, `Convite`, `Agendamento`, `Lancamento`, `Mensalidade` e `Perfil.PodeRemover` guardam as regras, com testes de unidade sem banco.
 - **Estoque como soma de movimentos** e **preço do dia no item** do pedido.
 - **Dinheiro em `decimal`**, arredondado em centavos no item. No front, o total é calculado em números inteiros.
@@ -365,6 +423,7 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 | --- | --- |
 | API | ASP.NET Core (.NET 10), EF Core, FluentValidation, JWT, Scalar (OpenAPI) |
 | Tarefas e e-mail | Hangfire (fila no PostgreSQL), MailKit, Mailpit |
+| Pagamento | Stripe em modo de teste (Stripe.net, Stripe CLI no Docker) |
 | Banco | PostgreSQL 17 |
 | Front | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
 | Testes | xUnit, FluentAssertions, Bogus, WebApplicationFactory, Testcontainers, Vitest |
