@@ -13,6 +13,11 @@ export function podeEditarRecursos(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";
 }
 
+//Lançar, editar, excluir e dar baixa no financeiro, e cuidar das mensalidades. O Atendente só consulta.
+export function podeEditarFinanceiro(perfil?: string): boolean {
+  return perfil === "Dono" || perfil === "Gerente";
+}
+
 //Convidar pessoas, ver a equipe e remover quem saiu
 export function podeGerenciarEquipe(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";

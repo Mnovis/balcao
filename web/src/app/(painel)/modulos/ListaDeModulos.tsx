@@ -10,6 +10,7 @@ const DESCRICOES: Record<NomeModulo, string> = {
   Pedidos: "Cadastro de produtos, pedidos com itens e status, e orçamentos que viram pedido com um clique.",
   Estoque: "Saldo dos produtos, entradas e saídas, baixa automática nas vendas e aviso de estoque baixo.",
   Agenda: "Horários por profissional, sala ou imóvel, sem dois no mesmo lugar, e lembrete por e-mail 24 horas antes.",
+  Financeiro: "Caixa do mês com receitas e despesas, venda entregue que vira receita sozinha, mensalidades e aviso de vencidas.",
 };
 
 export function ListaDeModulos({ podeAlterar }: { podeAlterar: boolean }) {

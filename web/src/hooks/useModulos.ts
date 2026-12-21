@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chamarApi } from "@/lib/api";
 
-export type NomeModulo = "Pedidos" | "Estoque" | "Agenda";
+export type NomeModulo = "Pedidos" | "Estoque" | "Agenda" | "Financeiro";
 
 export type Modulo = {
   modulo: NomeModulo;

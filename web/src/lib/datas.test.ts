@@ -5,9 +5,13 @@ import {
   diasDaSemana,
   distribuirEmColunas,
   formatarDiaCurto,
+  formatarDiaDoCalendario,
   formatarHora,
+  hojeEmBrasilia,
   inicioDaSemana,
   minutosNoDia,
+  nomeDoMes,
+  somarMeses,
   utcParaBrasilia,
 } from "./datas";
 
@@ -63,5 +67,23 @@ describe("distribuirEmColunas", () => {
       [1, 2],
       [1, 2],
     ]);
+  });
+});
+
+describe("meses do financeiro", () => {
+  it("hoje em Brasília vira o dia anterior antes das 3h UTC", () => {
+    expect(hojeEmBrasilia(new Date("2027-01-01T02:59:00Z"))).toBe("2026-12-31");
+    expect(hojeEmBrasilia(new Date("2027-01-01T03:00:00Z"))).toBe("2027-01-01");
+  });
+
+  it("soma meses virando o ano para frente e para trás", () => {
+    expect(somarMeses("2026-12", 1)).toBe("2027-01");
+    expect(somarMeses("2027-01", -1)).toBe("2026-12");
+    expect(somarMeses("2026-03", 12)).toBe("2027-03");
+  });
+
+  it("escreve o mês e o vencimento sem mudar o dia", () => {
+    expect(nomeDoMes("2026-12")).toBe("dezembro de 2026");
+    expect(formatarDiaDoCalendario("2026-12-01")).toBe("01/12/2026");
   });
 });

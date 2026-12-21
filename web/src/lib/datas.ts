@@ -95,3 +95,29 @@ export function distribuirEmColunas<T extends { inicio: string; fim: string }>(
   grupo.forEach((g) => (g.colunas = fimDasColunas.length));
   return resultado;
 }
+
+//Meses do financeiro. O vencimento é um dia do calendário ("2026-12-10"), sem hora e sem fuso:
+//não passa por conversão nenhuma, só muda de formato.
+
+//"2026-12-21": o dia de hoje no calendário de Brasília
+export function hojeEmBrasilia(agora: Date): string {
+  return relogioDeBrasilia(agora).toISOString().slice(0, 10);
+}
+
+//"2026-12" mais 1 mês dá "2027-01"
+export function somarMeses(mes: string, meses: number): string {
+  const [ano, numero] = mes.split("-").map(Number);
+  return new Date(Date.UTC(ano, numero - 1 + meses, 1)).toISOString().slice(0, 7);
+}
+
+//"2026-12" vira "dezembro de 2026"
+export function nomeDoMes(mes: string): string {
+  const [ano, numero] = mes.split("-").map(Number);
+  return new Date(Date.UTC(ano, numero - 1, 1)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+//"2026-12-10" vira "10/12/2026"
+export function formatarDiaDoCalendario(dia: string): string {
+  const [ano, mes, numero] = dia.split("-");
+  return `${numero}/${mes}/${ano}`;
+}
