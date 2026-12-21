@@ -81,5 +81,16 @@ namespace Api.Balcao.Infrastructure.Repositories
             return await dataContext.Set<Lancamento>()
                 .AnyAsync(l => l.MensalidadeId == mensalidadeId && l.Vencimento >= inicioDoMes && l.Vencimento < fimDoMes);
         }
+
+        //Rastreadas (sem AsNoTracking): a tarefa marca o aviso em cada uma depois do envio
+        public async Task<List<Lancamento>> ObterMensalidadesVencidasSemAvisoAsync(DateOnly hoje)
+        {
+            return await dataContext.Set<Lancamento>()
+                .Include(l => l.Cliente)
+                .Where(l => l.MensalidadeId != null && l.PagoEm == null && l.Vencimento < hoje
+                    && l.AvisoVencidoEnviadoEm == null && l.Cliente!.Email != null)
+                .OrderBy(l => l.Vencimento)
+                .ToListAsync();
+        }
     }
 }

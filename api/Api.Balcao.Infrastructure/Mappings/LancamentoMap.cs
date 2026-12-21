@@ -25,6 +25,7 @@ namespace Api.Balcao.Infrastructure.Mappings
             builder.Property(l => l.ClienteId).HasColumnName("CLIENTE_ID");
             builder.Property(l => l.PedidoId).HasColumnName("PEDIDO_ID");
             builder.Property(l => l.MensalidadeId).HasColumnName("MENSALIDADE_ID");
+            builder.Property(l => l.AvisoVencidoEnviadoEm).HasColumnName("AVISO_VENCIDO_ENVIADO_EM");
             builder.Property(l => l.DataCadastro).HasColumnName("DATA_CADASTRO").IsRequired();
 
             //O caixa do mês: empresa e vencimento, nessa ordem

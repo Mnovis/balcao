@@ -44,6 +44,11 @@ namespace Api.Balcao.Domain.Entities
         /// </summary>
         public Guid? MensalidadeId { get; set; }
 
+        /// <summary>
+        /// Quando o cliente recebeu o aviso de mensalidade vencida: o aviso sai uma vez só.
+        /// </summary>
+        public DateTime? AvisoVencidoEnviadoEm { get; set; }
+
         public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
         public Cliente? Cliente { get; set; }

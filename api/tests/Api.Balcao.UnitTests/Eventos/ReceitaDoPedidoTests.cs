@@ -40,6 +40,7 @@ namespace Api.Balcao.UnitTests.Eventos
             public Task<ResumoDoMes> ObterResumoAsync(DateOnly de, DateOnly ate, DateOnly hoje) => throw new NotImplementedException();
             public Task<bool> ExisteDoClienteAsync(Guid clienteId) => throw new NotImplementedException();
             public Task<bool> ExisteDaMensalidadeNoMesAsync(Guid mensalidadeId, DateOnly vencimento) => throw new NotImplementedException();
+            public Task<List<Lancamento>> ObterMensalidadesVencidasSemAvisoAsync(DateOnly hoje) => throw new NotImplementedException();
         }
 
         private class ModulosLigados : IModuloAtivoRepository

@@ -2,6 +2,8 @@ using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Application.Tarefas;
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Interfaces;
+using Api.Balcao.Infrastructure.Contexts;
+using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
@@ -95,6 +97,47 @@ namespace Api.Balcao.IntegrationTests
             (await invalida.Content.ReadAsStringAsync()).Should().Contain("de 1 a 28");
         }
 
+        [Fact]
+        public async Task VencidaAvisaOClienteUmaVezSoEPagaNoPrazoOuSemEmailNao()
+        {
+            var dono = await CriarEmpresaELogarAsync(api, "Anilha Vencidas");
+            var atrasada = await CriarClienteAsync(dono, new { nome = "Aluna Atrasada", email = "atrasada@anilha-vencidas.test" });
+            var pagou = await CriarClienteAsync(dono, new { nome = "Aluna Pagou", email = "pagou@anilha-vencidas.test" });
+            var noPrazo = await CriarClienteAsync(dono, new { nome = "Aluna No Prazo", email = "prazo@anilha-vencidas.test" });
+            var semEmail = await CriarClienteAsync(dono, new { nome = "Aluno Sem Email" });
+
+            var vencidas = new List<Guid>();
+            foreach (var cliente in new[] { atrasada, pagou, semEmail })
+            {
+                vencidas.Add(await CriarMensalidadeAsync(dono, cliente, "Plano mensal", 99.90m, 10));
+            }
+            await CriarMensalidadeAsync(dono, noPrazo, "Plano mensal", 99.90m, 10);
+
+            //O cadastro gera meses futuros: aqui o vencimento de três delas vai para 5 dias atrás, e uma é paga
+            using (var scope = api.Services.CreateScope())
+            {
+                var lancamentos = scope.ServiceProvider.GetRequiredService<DataContext>().Set<Lancamento>().IgnoreQueryFilters();
+                await lancamentos.Where(l => vencidas.Contains(l.MensalidadeId!.Value))
+                    .ExecuteUpdateAsync(s => s.SetProperty(l => l.Vencimento, HojeEmBrasilia.AddDays(-5)));
+                await lancamentos.Where(l => l.ClienteId == pagou)
+                    .ExecuteUpdateAsync(s => s.SetProperty(l => l.PagoEm, DateTime.UtcNow));
+            }
+
+            var caixa = new CaixaDeEmailFalsa();
+            await RodarRotinaAsync(caixa);
+            await RodarRotinaAsync(caixa);
+
+            var avisos = caixa.Para("atrasada@anilha-vencidas.test");
+            avisos.Should().ContainSingle();
+            avisos[0].Assunto.Should().Be($"Sua mensalidade na Anilha Vencidas venceu em {HojeEmBrasilia.AddDays(-5):dd/MM}");
+            caixa.Para("pagou@anilha-vencidas.test").Should().BeEmpty();
+            caixa.Para("prazo@anilha-vencidas.test").Should().BeEmpty();
+
+            //Na tela, a vencida aparece como Vencido
+            var doMes = await dono.GetFromJsonAsync<List<JsonElement>>($"/api/v1/lancamentos?mes={HojeEmBrasilia.AddDays(-5):yyyy-MM}&situacao=Vencido");
+            doMes.Select(l => l.GetProperty("clienteNome").GetString()).Should().BeEquivalentTo("Aluna Atrasada", "Aluno Sem Email");
+        }
+
         #region Auxiliares
 
         private static object Corpo(Guid clienteId, string descricao, decimal valor, int diaVencimento) =>
@@ -120,10 +163,10 @@ namespace Api.Balcao.IntegrationTests
             return total;
         }
 
-        private ServiceProvider ServicosDasTarefas() =>
+        private ServiceProvider ServicosDasTarefas(CaixaDeEmailFalsa? caixa = null) =>
             new ServiceCollection()
                 .AdicionarServicosDasTarefas(api.ConnectionString)
-                .AddSingleton<IEmailService>(new CaixaDeEmailFalsa())
+                .AddSingleton<IEmailService>(caixa ?? new CaixaDeEmailFalsa())
                 .AddSingleton<IBackgroundJobClient, FilaNaHora>()
                 .BuildServiceProvider();
 
@@ -135,9 +178,9 @@ namespace Api.Balcao.IntegrationTests
             await scope.ServiceProvider.GetRequiredService<IMensalidadeService>().GerarMensalidadesDoMes(dia);
         }
 
-        private async Task RodarRotinaAsync()
+        private async Task RodarRotinaAsync(CaixaDeEmailFalsa? caixa = null)
         {
-            await using var provider = ServicosDasTarefas();
+            await using var provider = ServicosDasTarefas(caixa);
             using var scope = provider.CreateScope();
             await ActivatorUtilities.CreateInstance<RotinaDoFinanceiroTarefa>(scope.ServiceProvider).ExecutarAsync();
         }

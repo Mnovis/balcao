@@ -26,6 +26,11 @@ namespace Api.Balcao.Domain.Interfaces
         /// </summary>
         Task<bool> ExisteDaMensalidadeNoMesAsync(Guid mensalidadeId, DateOnly vencimento);
 
+        /// <summary>
+        /// Mensalidades não pagas, vencidas antes de hoje, de cliente com e-mail e ainda sem aviso. Com o cliente.
+        /// </summary>
+        Task<List<Lancamento>> ObterMensalidadesVencidasSemAvisoAsync(DateOnly hoje);
+
         #endregion
     }
 }

@@ -273,6 +273,10 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("ID");
 
+                    b.Property<DateTime?>("AvisoVencidoEnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("AVISO_VENCIDO_ENVIADO_EM");
+
                     b.Property<string>("Categoria")
                         .IsRequired()
                         .HasMaxLength(50)
