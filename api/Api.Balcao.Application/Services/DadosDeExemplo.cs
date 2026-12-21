@@ -67,11 +67,14 @@ namespace Api.Balcao.Application.Services
         /// </summary>
         public async Task CriarEmpresasAsync(string senha)
         {
+            var contas = new Dictionary<string, CriarContaResponse>();
+
             foreach (var exemplo in Empresas)
             {
                 //Usa o mesmo caminho do cadastro real: validação, slug e senha com hash
                 var conta = await contaService.CriarConta(
                     new CriarContaRequest(exemplo.Empresa, exemplo.Segmento, exemplo.Dono, exemplo.Email, senha));
+                contas[exemplo.Email] = conta;
 
                 var clientes = new Dictionary<string, Guid>();
 
@@ -101,6 +104,9 @@ namespace Api.Balcao.Application.Services
                     default: lancamentos.DesligarPedidosEEstoque(); break;
                 }
             }
+
+            //Gerente, atendentes e quem está em duas empresas (DadosDeExemplo.Equipe.cs)
+            await CriarEquipesAsync(senha, contas);
 
             await dataContext.SaveChangesAsync();
         }

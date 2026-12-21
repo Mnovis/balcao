@@ -18,7 +18,7 @@ namespace Api.Balcao.IntegrationTests
         private const string SenhaDosExemplos = "Balcao@2026";
 
         [Fact]
-        public async Task CriaAsQuatroEmpresasComPedidosEstoqueEModulos()
+        public async Task CriaAsQuatroEmpresasComPedidosEstoqueModulosEEquipe()
         {
             using (var scope = api.Services.CreateScope())
             {
@@ -71,6 +71,27 @@ namespace Api.Balcao.IntegrationTests
                 (await empresa.GetAsync("/api/v1/pedidos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
                 (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/clientes")).Should().NotBeEmpty();
             }
+
+            #endregion
+
+            #region Equipe: os três papéis na Tijolo e uma pessoa em duas empresas
+
+            var equipe = await tijolo.GetFromJsonAsync<JsonElement>("/api/v1/equipe");
+            equipe.GetProperty("membros").EnumerateArray().Select(m => m.GetProperty("perfil").GetString())
+                .Should().Equal("Dono", "Gerente", "Gerente", "Atendente");
+            equipe.GetProperty("convites").EnumerateArray().Single().GetProperty("email").GetString()
+                .Should().Be("novo.atendente@tijolo.test");
+
+            var atendente = await LogarAsync(api, "atendente@tijolo.test", SenhaDosExemplos);
+            (await atendente.PostAsJsonAsync("/api/v1/produtos", new { nome = "Teste", preco = 1m, unidade = "un", controlaEstoque = false }))
+                .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await LogarAsync(api, "atendente@prumo.test", SenhaDosExemplos)).Should().NotBeNull();
+
+            var contador = await api.CreateClient().PostAsJsonAsync("/api/v1/usuarios/autenticar",
+                new { email = "contador@exemplo.test", senha = SenhaDosExemplos });
+            (await contador.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("empresas").EnumerateArray()
+                .Select(e => e.GetProperty("empresa").GetString())
+                .Should().Equal("Prumo Materiais de Construção", "Tijolo");
 
             #endregion
         }
