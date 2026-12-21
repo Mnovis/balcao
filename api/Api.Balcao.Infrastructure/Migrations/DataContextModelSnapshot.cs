@@ -442,6 +442,49 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("PRODUTOS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.RedefinicaoSenha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<DateTime?>("EmailEnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("EMAIL_ENVIADO_EM");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("EXPIRA_EM");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("TOKEN_HASH");
+
+                    b.Property<DateTime?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("USADO_EM");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("USUARIO_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("REDEFINICOES_SENHA", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -625,6 +668,17 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.RedefinicaoSenha", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Vinculo", b =>

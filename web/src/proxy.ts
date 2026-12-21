@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_TOKEN } from "@/lib/sessao";
 
-const TELAS_PUBLICAS = ["/entrar", "/criar-conta"];
+const TELAS_PUBLICAS = ["/entrar", "/criar-conta", "/esqueci-senha"];
 
 //Telas de link de e-mail: abrem com ou sem login (quem já tem conta pode estar logado em outra empresa)
-const TELAS_DE_LINK = ["/convite/"];
+const TELAS_DE_LINK = ["/convite/", "/redefinir-senha/"];
 
 //Roda antes de cada página: quem não entrou vai para /entrar,
 //e quem já entrou não precisa ver as telas de login de novo

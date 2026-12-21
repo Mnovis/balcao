@@ -21,6 +21,7 @@ builder.Services.AddScoped<ITenantAtual, TenantDoWorker>();
 
 //O que as tarefas usam
 builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
+builder.Services.AddScoped<IRedefinicaoSenhaRepository, RedefinicaoSenhaRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 //Hangfire: a fila no PostgreSQL e o servidor que pega as tarefas e roda (com novas tentativas se falhar)
