@@ -1,6 +1,7 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Enums;
 using Api.Balcao.Infrastructure.Contexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -99,9 +100,9 @@ namespace Api.Balcao.Application.Services
                 var lancamentos = new Lancamentos(dataContext, conta.empresaId);
                 switch (exemplo.Email)
                 {
-                    case "dono@tijolo.test": CriarHamburgueria(lancamentos, clientes); break;
-                    case "dono@prumo.test": CriarLojaDeMaterial(lancamentos, clientes); break;
-                    default: lancamentos.DesligarPedidosEEstoque(); break;
+                    case "dono@tijolo.test": CriarHamburgueria(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
+                    case "dono@prumo.test": CriarLojaDeMaterial(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
+                    default: lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
                 }
             }
 

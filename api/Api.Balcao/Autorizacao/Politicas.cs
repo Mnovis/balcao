@@ -17,6 +17,9 @@ namespace Api.Balcao.Autorizacao
         //Convidar pessoas, ver a equipe e remover quem saiu: Dono e Gerente
         public const string PodeGerenciarEquipe = "PodeGerenciarEquipe";
 
+        //Cadastrar, editar e desativar os recursos da agenda. O Atendente só marca horários.
+        public const string PodeEditarRecursos = "PodeEditarRecursos";
+
         //Ligar e desligar módulos: só o Dono
         public const string PodeGerenciarModulos = "PodeGerenciarModulos";
 
@@ -25,6 +28,7 @@ namespace Api.Balcao.Autorizacao
             services.AddAuthorizationBuilder()
                 .AddPolicy(PodeEditarEstoque, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarEquipe, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
+                .AddPolicy(PodeEditarRecursos, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeGerenciarModulos, policy => policy.RequireRole(Perfil.Dono));
         }
 

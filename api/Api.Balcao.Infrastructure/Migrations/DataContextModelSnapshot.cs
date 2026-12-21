@@ -442,6 +442,43 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("PRODUTOS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Recurso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ATIVO");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("NOME");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer")
+                        .HasColumnName("TIPO");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Nome")
+                        .IsUnique();
+
+                    b.ToTable("RECURSOS", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.RedefinicaoSenha", b =>
                 {
                     b.Property<Guid>("Id")
@@ -662,6 +699,15 @@ namespace Api.Balcao.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Produto", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Recurso", b =>
                 {
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
                         .WithMany()

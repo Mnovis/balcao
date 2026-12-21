@@ -83,9 +83,9 @@ namespace Api.Balcao.Application.Services
             private readonly Dictionary<Guid, Produto> _produtos = new();
             private readonly Dictionary<Guid, decimal> _saldos = new();
 
-            public void DesligarPedidosEEstoque()
+            public void Desligar(params Modulo[] modulos)
             {
-                foreach (var modulo in new[] { Modulo.Pedidos, Modulo.Estoque })
+                foreach (var modulo in modulos)
                 {
                     dataContext.Add(new ModuloAtivo { TenantId = tenantId, Modulo = modulo, Ativo = false });
                 }
