@@ -1,0 +1,83 @@
+using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Enums;
+using Api.Balcao.Domain.Exceptions;
+using Api.Balcao.Domain.Interfaces;
+using Api.Balcao.Infrastructure.Contexts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Api.Balcao.Infrastructure.Repositories
+{
+    //As consultas não precisam de "where TenantId": o filtro global do DataContext já faz isso
+    public class AgendamentoRepository(DataContext dataContext) : IAgendamentoRepository
+    {
+        public async Task InserirAsync(Agendamento agendamento)
+        {
+            await dataContext.AddAsync(agendamento);
+            await GravarAsync();
+        }
+
+        //O horário chega rastreado pelo ObterPorIdAsync: basta gravar. Um Update() marcaria
+        //também o cliente e o recurso carregados junto, e o UPDATE iria para as três tabelas.
+        public async Task AtualizarAsync(Agendamento agendamento)
+        {
+            //O horário chega rastreado pelo ObterPorIdAsync, então basta gravar. Um Update() marcaria
+            //também o cliente e o recurso carregados junto, e o UPDATE iria para as três tabelas.
+            await GravarAsync();
+        }
+
+        public async Task<Agendamento?> ObterPorIdAsync(Guid id)
+        {
+            return await dataContext.Set<Agendamento>()
+                .Include(a => a.Cliente)
+                .Include(a => a.Recurso)
+                .FirstOrDefaultAsync(a => a.Id == id);
+        }
+
+        public async Task<List<Agendamento>> ObterDoPeriodoAsync(DateTime de, DateTime ate, Guid? recursoId)
+        {
+            return await dataContext.Set<Agendamento>()
+                .Include(a => a.Cliente)
+                .Include(a => a.Recurso)
+                .Where(a => a.Inicio < ate && a.Fim > de)
+                .Where(a => recursoId == null || a.RecursoId == recursoId)
+                .OrderBy(a => a.Inicio)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        //Dois intervalos [inicioA, fimA) e [inicioB, fimB) se sobrepõem quando inicioA < fimB e inicioB < fimA
+        public async Task<Agendamento?> ObterConflitoAsync(Guid recursoId, DateTime inicio, DateTime fim, Guid idIgnorado)
+        {
+            return await dataContext.Set<Agendamento>()
+                .Where(a => a.RecursoId == recursoId
+                    && a.Id != idIgnorado
+                    && a.Status != StatusAgendamento.Cancelado
+                    && a.Inicio < fim
+                    && inicio < a.Fim)
+                .OrderBy(a => a.Inicio)
+                .AsNoTracking()
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> ExisteDoClienteAsync(Guid clienteId)
+        {
+            return await dataContext.Set<Agendamento>().AnyAsync(a => a.ClienteId == clienteId);
+        }
+
+        //Duas marcações iguais podem passar juntas pela consulta de conflito do service. Quem barra a
+        //segunda é a exclusion constraint EX_AGENDAMENTOS_SEM_SOBREPOSICAO (migration Agendamentos),
+        //com o erro 23P01, que vira 409 aqui.
+        private async Task GravarAsync()
+        {
+            try
+            {
+                await dataContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+            {
+                throw new ConflitoException("O recurso já tem outro horário nesse intervalo.");
+            }
+        }
+    }
+}

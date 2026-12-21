@@ -18,7 +18,7 @@ namespace Api.Balcao.Infrastructure.Migrations
                     ID = table.Column<Guid>(type: "uuid", nullable: false),
                     TENANT_ID = table.Column<Guid>(type: "uuid", nullable: false),
                     NOME = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    TIPO = table.Column<int>(type: "integer", nullable: false),
+                    TIPO = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: false),
                     ATIVO = table.Column<bool>(type: "boolean", nullable: false),
                     DATA_CADASTRO = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },

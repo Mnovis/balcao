@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Api.Balcao.Infrastructure.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261221193406_Recursos")]
+    [Migration("20261221193704_Recursos")]
     partial class Recursos
     {
         /// <inheritdoc />
@@ -470,8 +470,10 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("TENANT_ID");
 
-                    b.Property<int>("Tipo")
-                        .HasColumnType("integer")
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
                         .HasColumnName("TIPO");
 
                     b.HasKey("Id");

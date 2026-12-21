@@ -15,7 +15,7 @@ namespace Api.Balcao.Infrastructure.Mappings
             builder.Property(r => r.Id).HasColumnName("ID");
             builder.Property(r => r.TenantId).HasColumnName("TENANT_ID").IsRequired();
             builder.Property(r => r.Nome).HasColumnName("NOME").HasMaxLength(100).IsRequired();
-            builder.Property(r => r.Tipo).HasColumnName("TIPO").IsRequired();
+            builder.Property(r => r.Tipo).HasColumnName("TIPO").HasConversion<string>().HasMaxLength(15).IsRequired();
             builder.Property(r => r.Ativo).HasColumnName("ATIVO").IsRequired();
             builder.Property(r => r.DataCadastro).HasColumnName("DATA_CADASTRO").IsRequired();
 

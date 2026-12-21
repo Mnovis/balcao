@@ -22,6 +22,65 @@ namespace Api.Balcao.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Agendamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CLIENTE_ID");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<DateTime>("Fim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("FIM");
+
+                    b.Property<DateTime>("Inicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("INICIO");
+
+                    b.Property<DateTime?>("LembreteEnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LEMBRETE_ENVIADO_EM");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("OBSERVACOES");
+
+                    b.Property<Guid>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("RECURSO_ID");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("STATUS");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("RecursoId");
+
+                    b.HasIndex("TenantId", "Inicio");
+
+                    b.HasIndex("TenantId", "RecursoId", "Inicio");
+
+                    b.ToTable("AGENDAMENTOS", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -467,8 +526,10 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("TENANT_ID");
 
-                    b.Property<int>("Tipo")
-                        .HasColumnType("integer")
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
                         .HasColumnName("TIPO");
 
                     b.HasKey("Id");
@@ -596,6 +657,31 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("VINCULOS", (string)null);
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Agendamento", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Recurso", "Recurso")
+                        .WithMany()
+                        .HasForeignKey("RecursoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Recurso");
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>
