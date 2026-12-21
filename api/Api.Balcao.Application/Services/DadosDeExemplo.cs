@@ -72,6 +72,9 @@ namespace Api.Balcao.Application.Services
 
             foreach (var exemplo in Empresas)
             {
+                //Semente fixa por empresa: o histórico sorteado sai igual em toda subida
+                var sorteio = new Random(Array.IndexOf(Empresas, exemplo) + 1);
+
                 //Usa o mesmo caminho do cadastro real: validação, slug e senha com hash
                 var conta = await contaService.CriarConta(
                     new CriarContaRequest(exemplo.Empresa, exemplo.Segmento, exemplo.Dono, exemplo.Email, senha));
@@ -91,6 +94,8 @@ namespace Api.Balcao.Application.Services
                         Telefone = campos[1],
                         Email = campos[2] == "" ? null : campos[2],
                         Observacoes = campos[3] == "" ? null : campos[3],
+                        //Cadastrados ao longo dos últimos 60 dias: o painel mostra clientes novos por dia
+                        DataCadastro = DateTime.UtcNow.AddDays(-sorteio.Next(1, 61)).AddMinutes(-sorteio.Next(0, 600)),
                     };
                     dataContext.Add(cliente);
                     clientes[cliente.Nome] = cliente.Id;
@@ -104,13 +109,13 @@ namespace Api.Balcao.Application.Services
                 switch (exemplo.Email)
                 {
                     case "dono@tijolo.test":
-                        CriarHamburgueria(lancamentos, clientes); CriarCaixaDaHamburgueria(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                        CriarHamburgueria(lancamentos, clientes, sorteio); CriarCaixaDaHamburgueria(caixa); lancamentos.Desligar(Modulo.Agenda); break;
                     case "dono@prumo.test":
-                        CriarLojaDeMaterial(lancamentos, clientes); CriarCaixaDaLojaDeMaterial(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                        CriarLojaDeMaterial(lancamentos, clientes, sorteio); CriarCaixaDaLojaDeMaterial(caixa); lancamentos.Desligar(Modulo.Agenda); break;
                     case "dona@anilha.test":
-                        CriarAcademia(horarios, clientes); CriarCaixaDaAcademia(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                        CriarAcademia(horarios, clientes, sorteio); CriarCaixaDaAcademia(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
                     case "dona@chavecerta.test":
-                        CriarImobiliaria(horarios, clientes); CriarCaixaDaImobiliaria(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                        CriarImobiliaria(horarios, clientes, sorteio); CriarCaixaDaImobiliaria(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
                 }
             }
 

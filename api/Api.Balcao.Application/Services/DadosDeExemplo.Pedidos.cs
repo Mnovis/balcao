@@ -11,7 +11,7 @@ namespace Api.Balcao.Application.Services
     /// </summary>
     public partial class DadosDeExemplo
     {
-        private static void CriarHamburgueria(Lancamentos l, Dictionary<string, Guid> clientes)
+        private static void CriarHamburgueria(Lancamentos l, Dictionary<string, Guid> clientes, Random sorteio)
         {
             //Lanches feitos na hora: não controlam estoque
             var xTudo = l.Produto("X-Tudo", "LAN-01", 32.90m, 14.00m, "un", 0, controlaEstoque: false);
@@ -25,6 +25,10 @@ namespace Api.Balcao.Application.Services
             //Insumos da cozinha: controlam estoque, saem por uso (preço de venda zero)
             var pao = l.Produto("Pão de hambúrguer", "INS-01", 0, 0.90m, "un", 50, controlaEstoque: true);
             var blend = l.Produto("Blend bovino", "INS-02", 0, 42.00m, "kg", 5, controlaEstoque: true);
+
+            //60 dias de vendas para o painel, todo dia (a hamburgueria abre no domingo), das 11h às 23h
+            l.VendasDoHistorico(sorteio, dias: 60, porDia: (4, 9), abre: 11, fecha: 23, abreDomingo: true, [.. clientes.Values],
+                (xTudo, 1, 2), (smash, 1, 2), (batata, 1, 2), (refrigerante, 1, 3), (agua, 1, 2));
 
             l.Entrada(refrigerante, 60, "Compra do distribuidor", horasAtras: 72);
             l.Entrada(agua, 10, "Compra do distribuidor", horasAtras: 72);
@@ -45,13 +49,17 @@ namespace Api.Balcao.Application.Services
             l.NovoPedido(TipoPedido.Pedido, clientes["Ana Souza"], "Sem cebola", horasAtras: 0, (xTudo, 2), (refrigerante, 2));
         }
 
-        private static void CriarLojaDeMaterial(Lancamentos l, Dictionary<string, Guid> clientes)
+        private static void CriarLojaDeMaterial(Lancamentos l, Dictionary<string, Guid> clientes, Random sorteio)
         {
             var cimento = l.Produto("Cimento CP-II 50 kg", "CIM-50", 38.90m, 29.00m, "saco", 40, controlaEstoque: true);
             var areia = l.Produto("Areia média", "ARE-M3", 145.00m, 98.00m, "m³", 5, controlaEstoque: true);
             var tijolo = l.Produto("Tijolo cerâmico 8 furos", "TIJ-08", 1.15m, 0.72m, "un", 2000, controlaEstoque: true);
             var vergalhao = l.Produto("Vergalhão CA-50 10 mm (12 m)", "VER-10", 52.90m, 39.00m, "barra", 30, controlaEstoque: true);
             var argamassa = l.Produto("Argamassa AC-II 20 kg", "ARG-20", 24.50m, 15.80m, "saco", 20, controlaEstoque: true);
+
+            //60 dias de vendas de balcão para o painel, de segunda a sábado, das 7h às 18h
+            l.VendasDoHistorico(sorteio, dias: 60, porDia: (1, 4), abre: 7, fecha: 18, abreDomingo: false, [.. clientes.Values],
+                (cimento, 2, 20), (areia, 1, 3), (tijolo, 100, 1500), (vergalhao, 2, 10), (argamassa, 2, 10));
 
             l.Entrada(cimento, 120, "Nota fiscal 4521", horasAtras: 96);
             l.Entrada(areia, 12, "Nota fiscal 4522", horasAtras: 96);
@@ -112,17 +120,19 @@ namespace Api.Balcao.Application.Services
             }
 
             public void Entrada(Produto produto, decimal quantidade, string motivo, int horasAtras) =>
-                Movimento(produto.Id, TipoMovimento.Entrada, quantidade, motivo, horasAtras, null);
+                Movimento(produto.Id, TipoMovimento.Entrada, quantidade, motivo, _agora.AddHours(-horasAtras), null);
 
             public void Saida(Produto produto, decimal quantidade, string motivo, int horasAtras) =>
-                Movimento(produto.Id, TipoMovimento.Saida, quantidade, motivo, horasAtras, null);
+                Movimento(produto.Id, TipoMovimento.Saida, quantidade, motivo, _agora.AddHours(-horasAtras), null);
 
             public void Ajuste(Produto produto, decimal quantidade, string motivo, int horasAtras) =>
-                Movimento(produto.Id, TipoMovimento.Ajuste, quantidade, motivo, horasAtras, null);
+                Movimento(produto.Id, TipoMovimento.Ajuste, quantidade, motivo, _agora.AddHours(-horasAtras), null);
 
-            public Pedido NovoPedido(TipoPedido tipo, Guid? clienteId, string? observacoes, int horasAtras, params (Produto Produto, decimal Quantidade)[] itens)
+            public Pedido NovoPedido(TipoPedido tipo, Guid? clienteId, string? observacoes, int horasAtras, params (Produto Produto, decimal Quantidade)[] itens) =>
+                NovoPedidoEm(tipo, clienteId, observacoes, _agora.AddHours(-horasAtras), itens);
+
+            private Pedido NovoPedidoEm(TipoPedido tipo, Guid? clienteId, string? observacoes, DateTime quando, (Produto Produto, decimal Quantidade)[] itens)
             {
-                var quando = _agora.AddHours(-horasAtras);
                 var pedido = Pedido.Criar(tipo, clienteId, observacoes);
                 pedido.TenantId = tenantId;
                 pedido.DataCadastro = quando;
@@ -139,7 +149,7 @@ namespace Api.Balcao.Application.Services
 
                 dataContext.Add(pedido);
 
-                if (tipo == TipoPedido.Pedido) BaixarEstoque(pedido, horasAtras);
+                if (tipo == TipoPedido.Pedido) BaixarEstoque(pedido, quando);
                 return pedido;
             }
 
@@ -149,19 +159,66 @@ namespace Api.Balcao.Application.Services
                 for (var i = 0; i < vezes; i++) pedido.Avancar();
 
                 if (pedido.Status != StatusPedido.Entregue) return;
-                var receita = Lancamento.DaVenda(pedido.Id, pedido.ClienteId, pedido.Total,
-                    HorarioDeBrasilia.Converter(pedido.DataCadastro), HorarioDeBrasilia.Hoje(), _agora);
+                //Entregue uns 40 minutos depois de feito (ou agora, se o pedido acabou de chegar): a receita cai no dia da entrega
+                var entregueEm = pedido.DataCadastro.AddMinutes(40) < _agora ? pedido.DataCadastro.AddMinutes(40) : _agora;
+                var receita = Lancamento.DaVenda(pedido.Id, pedido.ClienteId, pedido.Total, HorarioDeBrasilia.Converter(pedido.DataCadastro),
+                    DateOnly.FromDateTime(HorarioDeBrasilia.Converter(entregueEm)), entregueEm);
                 receita.TenantId = tenantId;
                 dataContext.Add(receita);
+            }
+
+            /// <summary>
+            /// Vendas sorteadas dos últimos dias, para o painel ter histórico. Cada produto com estoque ganha
+            /// uma entrada de "Estoque inicial" do tamanho exato do que essas vendas consomem: o saldo de hoje
+            /// fica igual ao dos exemplos sem histórico.
+            /// </summary>
+            public void VendasDoHistorico(Random sorteio, int dias, (int Minimo, int Maximo) porDia, int abre, int fecha, bool abreDomingo,
+                Guid[] clientes, params (Produto Produto, int Minimo, int Maximo)[] cardapio)
+            {
+                var hoje = HorarioDeBrasilia.Hoje();
+                var vendas = new List<(DateTime Quando, Guid? ClienteId, (Produto Produto, decimal Quantidade)[] Itens, bool Cancelada)>();
+
+                for (var dia = dias; dia >= 1; dia--)
+                {
+                    var data = hoje.AddDays(-dia);
+                    if (!abreDomingo && data.DayOfWeek == DayOfWeek.Sunday) continue;
+
+                    for (var venda = sorteio.Next(porDia.Minimo, porDia.Maximo + 1); venda > 0; venda--)
+                    {
+                        var quando = HorarioDeBrasilia.InicioDoDia(data).AddHours(sorteio.Next(abre, fecha)).AddMinutes(sorteio.Next(60));
+                        var itens = cardapio.OrderBy(_ => sorteio.Next()).Take(sorteio.Next(1, 4))
+                            .Select(c => (c.Produto, (decimal)sorteio.Next(c.Minimo, c.Maximo + 1)))
+                            .ToArray();
+                        Guid? clienteId = sorteio.Next(3) == 0 ? clientes[sorteio.Next(clientes.Length)] : null; //1 em 3 tem cliente
+                        //Só cancela venda sem produto de estoque: o cancelamento devolveria o estoque e mudaria o saldo de hoje
+                        var cancelada = sorteio.Next(20) == 0 && itens.All(i => !i.Produto.ControlaEstoque);
+                        vendas.Add((quando, clienteId, itens, cancelada));
+                    }
+                }
+
+                var consumo = vendas.SelectMany(v => v.Itens).Where(i => i.Produto.ControlaEstoque).GroupBy(i => i.Produto);
+                foreach (var produto in consumo)
+                {
+                    Movimento(produto.Key.Id, TipoMovimento.Entrada, produto.Sum(i => i.Quantidade), "Estoque inicial", _agora.AddDays(-(dias + 1)), null);
+                }
+
+                foreach (var venda in vendas)
+                {
+                    var pedido = NovoPedidoEm(TipoPedido.Pedido, venda.ClienteId, null, venda.Quando, venda.Itens);
+                    if (venda.Cancelada) Cancelar(pedido, venda.Quando.AddMinutes(10));
+                    else Avancar(pedido, vezes: 3);
+                }
             }
 
             public void Converter(Pedido orcamento, int horasAtras)
             {
                 orcamento.ConverterEmPedido();
-                BaixarEstoque(orcamento, horasAtras);
+                BaixarEstoque(orcamento, _agora.AddHours(-horasAtras));
             }
 
-            public void Cancelar(Pedido pedido, int horasAtras)
+            public void Cancelar(Pedido pedido, int horasAtras) => Cancelar(pedido, _agora.AddHours(-horasAtras));
+
+            private void Cancelar(Pedido pedido, DateTime quando)
             {
                 var baixouEstoque = pedido.Tipo == TipoPedido.Pedido;
                 pedido.Cancelar();
@@ -169,26 +226,26 @@ namespace Api.Balcao.Application.Services
                 if (!baixouEstoque) return;
                 foreach (var item in pedido.Itens.Where(i => _produtos[i.ProdutoId].ControlaEstoque))
                 {
-                    Movimento(item.ProdutoId, TipoMovimento.Entrada, item.Quantidade, "Cancelamento do pedido", horasAtras, pedido.Id);
+                    Movimento(item.ProdutoId, TipoMovimento.Entrada, item.Quantidade, "Cancelamento do pedido", quando, pedido.Id);
                 }
             }
 
-            private void BaixarEstoque(Pedido pedido, int horasAtras)
+            private void BaixarEstoque(Pedido pedido, DateTime quando)
             {
                 foreach (var item in pedido.Itens.Where(i => _produtos[i.ProdutoId].ControlaEstoque))
                 {
-                    Movimento(item.ProdutoId, TipoMovimento.Saida, item.Quantidade, "Venda", horasAtras, pedido.Id);
+                    Movimento(item.ProdutoId, TipoMovimento.Saida, item.Quantidade, "Venda", quando, pedido.Id);
                 }
             }
 
-            private void Movimento(Guid produtoId, TipoMovimento tipo, decimal quantidade, string motivo, int horasAtras, Guid? pedidoId)
+            private void Movimento(Guid produtoId, TipoMovimento tipo, decimal quantidade, string motivo, DateTime quando, Guid? pedidoId)
             {
                 var movimento = MovimentoEstoque.Criar(produtoId, tipo, quantidade, motivo, pedidoId);
                 var saldo = _saldos.GetValueOrDefault(produtoId);
                 movimento.GarantirSaldoSuficiente(saldo); //um exemplo errado falha aqui, e não no meio da demonstração
 
                 movimento.TenantId = tenantId;
-                movimento.DataCadastro = _agora.AddHours(-horasAtras);
+                movimento.DataCadastro = quando;
                 dataContext.Add(movimento);
                 _saldos[produtoId] = saldo + movimento.Quantidade;
             }

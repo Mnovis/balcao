@@ -38,8 +38,11 @@ namespace Api.Balcao.IntegrationTests
             produtosTijolo["X-Tudo"].GetProperty("saldo").ValueKind.Should().Be(JsonValueKind.Null);
 
             var pedidosTijolo = await tijolo.GetFromJsonAsync<List<JsonElement>>("/api/v1/pedidos");
-            pedidosTijolo!.Select(p => p.GetProperty("status").GetString())
-                .Should().BeEquivalentTo("Recebido", "EmPreparo", "Cancelado", "Entregue");
+            //Os 60 dias de histórico só têm entregues e cancelados: os pedidos em andamento são os de hoje
+            var statusTijolo = pedidosTijolo!.Select(p => p.GetProperty("status").GetString()).ToList();
+            statusTijolo.Count(s => s == "Recebido").Should().Be(1);
+            statusTijolo.Count(s => s == "EmPreparo").Should().Be(1);
+            statusTijolo.Should().Contain(["Entregue", "Cancelado"]);
 
             #endregion
 
@@ -51,7 +54,8 @@ namespace Api.Balcao.IntegrationTests
             produtosPrumo["Cimento CP-II 50 kg"].GetProperty("saldo").GetDecimal().Should().Be(78);
             produtosPrumo["Vergalhão CA-50 10 mm (12 m)"].GetProperty("estoqueBaixo").GetBoolean().Should().BeTrue();
 
-            var obra = (await prumo.GetFromJsonAsync<List<JsonElement>>("/api/v1/pedidos?status=Entregue"))!.Single();
+            var obra = (await prumo.GetFromJsonAsync<List<JsonElement>>("/api/v1/pedidos?status=Entregue"))!
+                .Single(p => p.GetProperty("observacoes").GetString() == "Obra na Rua das Flores, entrega em 2 viagens");
             obra.GetProperty("clienteNome").GetString().Should().Be("Construtora Viga Forte");
             obra.GetProperty("total").GetDecimal().Should().Be(6405.00m);
 
@@ -77,7 +81,10 @@ namespace Api.Balcao.IntegrationTests
 
             #region Agenda: aulas na Anilha, visitas na Chave Certa e Agenda desligada na Tijolo
 
-            var periodo = $"/api/v1/agendamentos?de={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(-7).ToString("O"))}" +
+            //Da meia-noite de 3 dias atrás em diante: o histórico sorteado vai só até 4 dias atrás
+            var hojeEmBrasilia = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "America/Sao_Paulo"));
+            var tresDiasAtras = new DateTimeOffset(hojeEmBrasilia.AddDays(-3).ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(-3));
+            var periodo = $"/api/v1/agendamentos?de={Uri.EscapeDataString(tresDiasAtras.ToString("O"))}" +
                 $"&ate={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(14).ToString("O"))}";
 
             foreach (var (email, recursos, horarios) in new[] { ("dona@anilha.test", 3, 15), ("dona@chavecerta.test", 3, 7) })
@@ -99,14 +106,13 @@ namespace Api.Balcao.IntegrationTests
             #region Financeiro: pedidos entregues viraram receita, mensalidades da Anilha e vencidos em todas
 
             var caixaTijolo = await LancamentosAsync(tijolo);
-            var vendaTijolo = caixaTijolo.Should().ContainSingle(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String).Subject;
-            vendaTijolo.GetProperty("valor").GetDecimal().Should().Be(38.90m); //X-Tudo e refrigerante
-            vendaTijolo.GetProperty("situacao").GetString().Should().Be("Pago");
+            caixaTijolo.Should().Contain(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String
+                && l.GetProperty("valor").GetDecimal() == 38.90m && l.GetProperty("situacao").GetString() == "Pago"); //X-Tudo e refrigerante de hoje
             caixaTijolo.Count(l => l.GetProperty("tipo").GetString() == "Despesa").Should().Be(5);
 
             var caixaPrumo = await LancamentosAsync(prumo);
-            caixaPrumo.Should().ContainSingle(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String)
-                .Which.GetProperty("valor").GetDecimal().Should().Be(6405.00m); //a obra da construtora
+            caixaPrumo.Should().Contain(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String
+                && l.GetProperty("valor").GetDecimal() == 6405.00m); //a obra da construtora
 
             var anilha = await LogarAsync(api, "dona@anilha.test", SenhaDosExemplos);
             (await anilha.GetFromJsonAsync<List<JsonElement>>("/api/v1/mensalidades")).Should().HaveCount(5);
@@ -120,6 +126,35 @@ namespace Api.Balcao.IntegrationTests
             foreach (var caixa in new[] { caixaTijolo, caixaPrumo, caixaAnilha, caixaChaveCerta })
             {
                 caixa.Should().Contain(l => l.GetProperty("situacao").GetString() == "Vencido");
+            }
+
+            #endregion
+
+            #region Painel: 60 dias de histórico, com clientes cadastrados em datas espalhadas
+
+            var ultimos30 = $"/api/v1/relatorios/painel?de={hojeEmBrasilia.AddDays(-29):yyyy-MM-dd}&ate={hojeEmBrasilia:yyyy-MM-dd}";
+            var desde61 = $"/api/v1/relatorios/painel?de={hojeEmBrasilia.AddDays(-61):yyyy-MM-dd}&ate={hojeEmBrasilia:yyyy-MM-dd}";
+
+            var painelTijolo = await tijolo.GetFromJsonAsync<JsonElement>(ultimos30);
+            DiasComVenda(painelTijolo).Should().BeGreaterThanOrEqualTo(29); //vende todo dia
+            painelTijolo.GetProperty("pedidos").GetProperty("maisVendidos").GetArrayLength().Should().Be(5);
+
+            var painelPrumo = await prumo.GetFromJsonAsync<JsonElement>(ultimos30);
+            DiasComVenda(painelPrumo).Should().BeGreaterThanOrEqualTo(20); //de segunda a sábado
+
+            var chaveCerta = await LogarAsync(api, "dona@chavecerta.test", SenhaDosExemplos);
+            foreach (var empresa in new[] { anilha, chaveCerta })
+            {
+                var painel = await empresa.GetFromJsonAsync<JsonElement>(ultimos30);
+                painel.GetProperty("agenda").GetProperty("ocupacao").GetDouble().Should().BeGreaterThan(0.05);
+                painel.GetProperty("faturamento").GetProperty("total").GetDecimal().Should().BePositive();
+            }
+
+            foreach (var (empresa, clientes) in new[] { (tijolo, 6), (anilha, 7), (prumo, 5), (chaveCerta, 6) })
+            {
+                var novos = (await empresa.GetFromJsonAsync<JsonElement>(desde61)).GetProperty("clientes");
+                novos.GetProperty("novos").GetInt32().Should().Be(clientes);
+                novos.GetProperty("porDia").EnumerateArray().Count(d => d.GetProperty("quantidade").GetInt32() > 0).Should().BeGreaterThan(1);
             }
 
             #endregion
@@ -157,6 +192,9 @@ namespace Api.Balcao.IntegrationTests
             }
             return todos;
         }
+
+        private static int DiasComVenda(JsonElement painel) =>
+            painel.GetProperty("faturamento").GetProperty("porDia").EnumerateArray().Count(d => d.GetProperty("valor").GetDecimal() > 0);
 
         private static async Task<Dictionary<string, JsonElement>> ProdutosPorNomeAsync(HttpClient http)
         {

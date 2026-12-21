@@ -44,6 +44,11 @@ namespace Api.Balcao.Application.Services
 
         private static void CriarCaixaDaImobiliaria(Caixa c, Dictionary<string, Guid> clientes)
         {
+            //Comissões dos meses anteriores, para o faturamento do painel ter histórico
+            c.Receita("Comissão: aluguel no Recreio", "Comissão", 3100.00m, dias: -52, pago: true, clientes["Wanda Lopes"]);
+            c.Receita("Comissão: venda da sala no Centro", "Comissão", 9800.00m, dias: -37, pago: true);
+            c.Receita("Taxa de administração (3 imóveis)", "Serviço", 1350.00m, dias: -32, pago: true);
+            c.Receita("Comissão: aluguel em Botafogo", "Comissão", 2650.00m, dias: -21, pago: true, clientes["Vinícius Cardoso"]);
             c.Receita("Comissão: aluguel na Tijuca", "Comissão", 2300.00m, dias: -8, pago: true, clientes["Tiago Moreira"]);
             c.Receita("Taxa de administração (3 imóveis)", "Serviço", 1350.00m, dias: -2, pago: false);
             c.Receita("Comissão: venda do apartamento em Botafogo", "Comissão", 18000.00m, dias: 10, pago: false, clientes["Úrsula Campos"]);
