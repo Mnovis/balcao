@@ -33,11 +33,14 @@ namespace Api.Balcao.IntegrationTests
                 //E-mails caem numa caixa em memória e as tarefas da fila rodam na hora
                 services.AddSingleton<CaixaDeEmailFalsa>();
                 services.AddSingleton<IEmailService>(sp => sp.GetRequiredService<CaixaDeEmailFalsa>());
-                services.AddSingleton<IBackgroundJobClient, FilaNaHora>();
+                services.AddSingleton<FilaNaHora>();
+                services.AddSingleton<IBackgroundJobClient>(sp => sp.GetRequiredService<FilaNaHora>());
             });
         }
 
         public CaixaDeEmailFalsa Emails => Services.GetRequiredService<CaixaDeEmailFalsa>();
+
+        public FilaNaHora Fila => Services.GetRequiredService<FilaNaHora>();
 
         //Para os testes das tarefas do worker, que montam os próprios serviços sobre o mesmo banco
         public string ConnectionString => _postgres.GetConnectionString();

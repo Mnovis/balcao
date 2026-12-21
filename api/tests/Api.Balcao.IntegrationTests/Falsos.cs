@@ -33,12 +33,36 @@ namespace Api.Balcao.IntegrationTests
     }
 
     /// <summary>
-    /// Fila do Hangfire que roda a tarefa na hora, dentro da própria chamada. Assim o teste
-    /// confere o e-mail logo depois da resposta, sem worker e sem esperar.
+    /// Fila do Hangfire dos testes. Tarefa "na hora" roda dentro da própria chamada, para o teste
+    /// conferir o e-mail logo depois da resposta. Tarefa agendada (lembrete) fica guardada com o
+    /// horário, e o teste decide quando rodar, sem esperar 24 horas.
     /// </summary>
     public class FilaNaHora(IServiceScopeFactory scopes) : IBackgroundJobClient
     {
+        public record TarefaAgendada(Job Job, DateTime Quando);
+
+        private readonly ConcurrentQueue<TarefaAgendada> _agendadas = new();
+
         public string Create(Job job, IState state)
+        {
+            if (state is ScheduledState agendada)
+            {
+                _agendadas.Enqueue(new TarefaAgendada(job, agendada.EnqueueAt));
+            }
+            else
+            {
+                Rodar(job);
+            }
+
+            return Guid.NewGuid().ToString();
+        }
+
+        /// <summary>
+        /// Tarefas agendadas que receberam este id (ex.: o id do horário) entre os argumentos.
+        /// </summary>
+        public List<TarefaAgendada> Agendadas(Guid id) => _agendadas.Where(t => t.Job.Args.Contains(id)).ToList();
+
+        public void Rodar(Job job)
         {
             using var scope = scopes.CreateScope();
             var tarefa = ActivatorUtilities.CreateInstance(scope.ServiceProvider, job.Type);
@@ -47,8 +71,6 @@ namespace Api.Balcao.IntegrationTests
             {
                 execucao.GetAwaiter().GetResult();
             }
-
-            return Guid.NewGuid().ToString();
         }
 
         public bool ChangeState(string jobId, IState state, string expectedState) => true;

@@ -22,6 +22,11 @@ namespace Api.Balcao.Domain.Interfaces
 
         Task<bool> ExisteDoClienteAsync(Guid clienteId);
 
+        /// <summary>
+        /// Para a tarefa do lembrete, que roda sem login: ignora o filtro por empresa e traz cliente e recurso.
+        /// </summary>
+        Task<Agendamento?> ObterParaLembreteAsync(Guid id);
+
         #endregion
     }
 }

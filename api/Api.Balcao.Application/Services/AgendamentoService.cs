@@ -1,12 +1,14 @@
 using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Helpers;
 using Api.Balcao.Application.Interfaces;
+using Api.Balcao.Application.Tarefas;
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Exceptions;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Domain.Validators;
 using FluentValidation;
 using FluentValidation.Results;
+using Hangfire;
 
 namespace Api.Balcao.Application.Services
 {
@@ -14,7 +16,8 @@ namespace Api.Balcao.Application.Services
     public class AgendamentoService(
         IAgendamentoRepository agendamentoRepository,
         IClienteRepository clienteRepository,
-        IRecursoRepository recursoRepository) : IAgendamentoService
+        IRecursoRepository recursoRepository,
+        IBackgroundJobClient filaDeTarefas) : IAgendamentoService
     {
         //A tela pede uma semana; 42 dias cobrem um mês inteiro com folga, sem trazer o ano todo
         public const int PeriodoMaximoEmDias = 42;
@@ -32,6 +35,7 @@ namespace Api.Balcao.Application.Services
 
             await Validar(agendamento);
             await agendamentoRepository.InserirAsync(agendamento);
+            AgendarLembrete(agendamento);
 
             return await ObterAgendamentoPorId(agendamento.Id);
         }
@@ -40,10 +44,14 @@ namespace Api.Balcao.Application.Services
         {
             var agendamento = await ObterAgendamentoOuErro(id);
 
+            var inicioAntigo = agendamento.Inicio;
             agendamento.Remarcar(request.clienteId, request.recursoId, request.inicio.UtcDateTime, request.fim.UtcDateTime, Limpar(request.observacoes));
 
             await Validar(agendamento);
             await agendamentoRepository.AtualizarAsync(agendamento);
+
+            //Início novo, lembrete novo. O lembrete antigo confere o início na hora de rodar e não manda nada.
+            if (agendamento.Inicio != inicioAntigo) AgendarLembrete(agendamento);
 
             return await ObterAgendamentoPorId(agendamento.Id);
         }
@@ -129,6 +137,21 @@ namespace Api.Balcao.Application.Services
             }
 
             #endregion
+        }
+
+        //ponytail: quem marca com menos de 24 horas de antecedência não recebe lembrete. Se fizer falta,
+        //agendar para "agora" quando faltar menos que isso.
+        private void AgendarLembrete(Agendamento agendamento)
+        {
+            var quando = agendamento.Inicio - EnviarLembreteTarefa.Antecedencia;
+
+            if (quando > DateTime.UtcNow)
+            {
+                var inicio = agendamento.Inicio;
+                filaDeTarefas.Schedule<EnviarLembreteTarefa>(
+                    tarefa => tarefa.ExecutarAsync(agendamento.Id, inicio),
+                    new DateTimeOffset(DateTime.SpecifyKind(quando, DateTimeKind.Utc)));
+            }
         }
 
         private static string? Limpar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

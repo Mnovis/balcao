@@ -44,6 +44,9 @@ namespace Api.Balcao.Domain.Entities
 
             ClienteId = clienteId;
             RecursoId = recursoId;
+            //Horário novo, lembrete novo: o do horário antigo não vale para este
+            if (inicio != Inicio) LembreteEnviadoEm = null;
+
             Inicio = inicio;
             Fim = fim;
             Observacoes = observacoes;

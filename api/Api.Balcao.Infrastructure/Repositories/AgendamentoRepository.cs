@@ -65,6 +65,17 @@ namespace Api.Balcao.Infrastructure.Repositories
             return await dataContext.Set<Agendamento>().AnyAsync(a => a.ClienteId == clienteId);
         }
 
+        //A tarefa do lembrete roda no worker, sem token, então o filtro global esconderia tudo.
+        //Ela busca pelo id que a própria API pôs na fila, como o envio do convite.
+        public async Task<Agendamento?> ObterParaLembreteAsync(Guid id)
+        {
+            return await dataContext.Set<Agendamento>()
+                .IgnoreQueryFilters()
+                .Include(a => a.Cliente)
+                .Include(a => a.Recurso)
+                .FirstOrDefaultAsync(a => a.Id == id);
+        }
+
         //Duas marcações iguais podem passar juntas pela consulta de conflito do service. Quem barra a
         //segunda é a exclusion constraint EX_AGENDAMENTOS_SEM_SOBREPOSICAO (migration Agendamentos),
         //com o erro 23P01, que vira 409 aqui.
