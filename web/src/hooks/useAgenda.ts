@@ -56,3 +56,69 @@ export function useAlterarSituacaoRecurso() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_RECURSOS }),
   });
 }
+
+export type StatusAgendamento = "Marcado" | "Concluido" | "Cancelado";
+
+export const NOMES_STATUS_AGENDAMENTO: Record<StatusAgendamento, string> = {
+  Marcado: "Marcado",
+  Concluido: "Concluído",
+  Cancelado: "Cancelado",
+};
+
+//Datas em UTC (ISO): a tela converte para Brasília com lib/datas
+export type Agendamento = {
+  id: string;
+  clienteId: string;
+  clienteNome: string;
+  recursoId: string;
+  recursoNome: string;
+  inicio: string;
+  fim: string;
+  observacoes: string | null;
+  status: StatusAgendamento;
+  dataCadastro: string;
+};
+
+export type AgendamentoRequest = {
+  clienteId: string;
+  recursoId: string;
+  inicio: string;
+  fim: string;
+  observacoes: string;
+};
+
+const CHAVE_AGENDAMENTOS = ["agendamentos"];
+
+//Horários do período [de, ate), de um recurso ou de todos
+export function useAgendamentos(de: string, ate: string, recursoId: string) {
+  const filtro = new URLSearchParams({ de, ate });
+  if (recursoId) filtro.set("recursoId", recursoId);
+
+  return useQuery({
+    queryKey: [...CHAVE_AGENDAMENTOS, de, ate, recursoId],
+    queryFn: () => chamarApi<Agendamento[]>(`/api/v1/agendamentos?${filtro}`),
+  });
+}
+
+//Marca (sem id) ou remarca (com id). Depois, a semana recarrega sozinha.
+export function useSalvarAgendamento() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, dados }: { id?: string; dados: AgendamentoRequest }) =>
+      id
+        ? chamarApi<Agendamento>(`/api/v1/agendamentos/${id}`, "PUT", dados)
+        : chamarApi<Agendamento>("/api/v1/agendamentos", "POST", dados),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_AGENDAMENTOS }),
+  });
+}
+
+export function useAlterarStatusAgendamento() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, acao }: { id: string; acao: "concluir" | "cancelar" }) =>
+      chamarApi<Agendamento>(`/api/v1/agendamentos/${acao}/${id}`, "PATCH"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_AGENDAMENTOS }),
+  });
+}

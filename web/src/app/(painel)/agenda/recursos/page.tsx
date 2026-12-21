@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ExigeModulo } from "@/components/ExigeModulo";
@@ -54,7 +55,12 @@ function Recursos() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">Recursos da agenda</h1>
-          <p className="text-sm text-muted-foreground">Quem ou o que a agenda reserva: profissional, sala ou imóvel.</p>
+          <p className="text-sm text-muted-foreground">
+            Quem ou o que a agenda reserva: profissional, sala ou imóvel.{" "}
+            <Link href="/agenda" className="underline">
+              Voltar para a agenda
+            </Link>
+          </p>
         </div>
         {podeEditar && <Button onClick={() => setEditando("novo")}>Novo recurso</Button>}
       </div>
