@@ -35,12 +35,18 @@ namespace Api.Balcao.IntegrationTests
                 services.AddSingleton<IEmailService>(sp => sp.GetRequiredService<CaixaDeEmailFalsa>());
                 services.AddSingleton<FilaNaHora>();
                 services.AddSingleton<IBackgroundJobClient>(sp => sp.GetRequiredService<FilaNaHora>());
+
+                //Stripe falso: nada sai para a internet, e o CI não precisa de chave
+                services.AddSingleton<StripeFalso>();
+                services.AddSingleton<IPagamentos>(sp => sp.GetRequiredService<StripeFalso>());
             });
         }
 
         public CaixaDeEmailFalsa Emails => Services.GetRequiredService<CaixaDeEmailFalsa>();
 
         public FilaNaHora Fila => Services.GetRequiredService<FilaNaHora>();
+
+        public StripeFalso Stripe => Services.GetRequiredService<StripeFalso>();
 
         //Para os testes das tarefas do worker, que montam os próprios serviços sobre o mesmo banco
         public string ConnectionString => _postgres.GetConnectionString();

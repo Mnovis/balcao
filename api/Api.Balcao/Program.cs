@@ -6,6 +6,7 @@ using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Application.Services;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
+using Api.Balcao.Infrastructure.Pagamentos;
 using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Services;
 using Hangfire;
@@ -118,6 +119,11 @@ var jwtEmissor = builder.Configuration["Jwt:Emissor"] ?? "Api.Balcao";
 var jwtExpiracaoEmHoras = builder.Configuration.GetValue("Jwt:ExpiracaoEmHoras", 1);
 
 builder.Services.AddSingleton(new JwtTokenHelper(jwtChave, jwtEmissor, jwtExpiracaoEmHoras));
+
+//Stripe só em modo de teste: uma chave de produção (sk_live_) faria cobrança de verdade
+if (builder.Configuration["Stripe:ChaveSecreta"]?.StartsWith("sk_live_") == true)
+    throw new InvalidOperationException("Este projeto só usa o Stripe em modo de teste: configure uma chave sk_test_.");
+builder.Services.AddSingleton<IPagamentos, StripePagamentos>();
 
 //Validação do token recebido no cabeçalho Authorization: Bearer <token>
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

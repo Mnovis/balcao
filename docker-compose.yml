@@ -40,6 +40,9 @@ services:
       Banco__CriarDadosDeExemplo: "true"
       Banco__SenhaDosExemplos: ${SENHA_DOS_EXEMPLOS:?Crie o arquivo .env a partir do .env.example}
       App__UrlDoFront: http://localhost:3000   # base dos links nos e-mails (convite, senha)
+      # Stripe em modo de teste. Vazios: o botão "Assinar o Pro" responde 503 e o resto funciona igual
+      Stripe__ChaveSecreta: ${STRIPE_CHAVE_SECRETA:-}
+      Stripe__SegredoDoWebhook: ${STRIPE_SEGREDO_WEBHOOK:-}
     ports:
       - "8080:8080"
 

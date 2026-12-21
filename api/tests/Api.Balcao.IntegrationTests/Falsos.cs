@@ -76,3 +76,37 @@ namespace Api.Balcao.IntegrationTests
         public bool ChangeState(string jobId, IState state, string expectedState) => true;
     }
 }
+
+namespace Api.Balcao.IntegrationTests
+{
+    /// <summary>
+    /// Stripe falso: guarda os checkouts pedidos e devolve as assinaturas que o teste cadastrar.
+    /// A conferência da assinatura do aviso é a de verdade (StripePagamentos.LerAviso), com um segredo de teste.
+    /// </summary>
+    public class StripeFalso : Api.Balcao.Domain.Interfaces.IPagamentos
+    {
+        public const string SegredoDoWebhook = "whsec_segredo_so_dos_testes";
+
+        public bool Configurado { get; set; } = true;
+
+        public List<(Guid EmpresaId, string? ClienteId, string Email)> Checkouts { get; } = [];
+
+        //O "estado atual no Stripe" que a API busca ao receber um aviso
+        public System.Collections.Concurrent.ConcurrentDictionary<string, Api.Balcao.Domain.Models.AssinaturaNoStripe> Assinaturas { get; } = new();
+
+        public Task<string> CriarCheckoutAsync(Guid empresaId, string? clienteId, string email, string urlDeSucesso, string urlDeCancelamento)
+        {
+            lock (Checkouts) Checkouts.Add((empresaId, clienteId, email));
+            return Task.FromResult($"https://checkout.stripe.test/{empresaId}");
+        }
+
+        public Task<string> CriarPortalAsync(string clienteId, string urlDeVolta) =>
+            Task.FromResult($"https://portal.stripe.test/{clienteId}");
+
+        public Task<Api.Balcao.Domain.Models.AssinaturaNoStripe?> ObterAssinaturaAsync(string assinaturaId) =>
+            Task.FromResult(Assinaturas.GetValueOrDefault(assinaturaId));
+
+        public Api.Balcao.Domain.Models.EventoDoStripe LerAviso(string corpo, string cabecalhoDeAssinatura) =>
+            Api.Balcao.Infrastructure.Pagamentos.StripePagamentos.LerAviso(corpo, cabecalhoDeAssinatura, SegredoDoWebhook);
+    }
+}
