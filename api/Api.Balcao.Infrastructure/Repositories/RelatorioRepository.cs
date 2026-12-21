@@ -86,5 +86,31 @@ namespace Api.Balcao.Infrastructure.Repositories
 
             return dias.Select(d => new QuantidadePorDia(DateOnly.FromDateTime(d.Dia), d.Quantidade)).ToList();
         }
+
+        //Três consultas (pedidos com itens, nomes dos produtos e dos clientes) em vez de uma por pedido
+        public async Task<List<PedidoExportado>> PedidosParaExportarAsync(DateTime de, DateTime ate)
+        {
+            var pedidos = await dataContext.Set<Pedido>()
+                .Include(p => p.Itens)
+                .Where(p => p.DataCadastro >= de && p.DataCadastro < ate)
+                .OrderBy(p => p.DataCadastro)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var produtoIds = pedidos.SelectMany(p => p.Itens).Select(i => i.ProdutoId).Distinct().ToList();
+            var produtos = await dataContext.Set<Produto>().Where(p => produtoIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Nome);
+
+            var clienteIds = pedidos.Where(p => p.ClienteId != null).Select(p => p.ClienteId!.Value).Distinct().ToList();
+            var clientes = await dataContext.Set<Cliente>().Where(c => clienteIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Nome);
+
+            return pedidos.Select(p => new PedidoExportado(
+                p.DataCadastro,
+                p.Tipo,
+                p.Status,
+                p.ClienteId is Guid id ? clientes.GetValueOrDefault(id) : null,
+                p.Itens.Select(i => new ItemExportado(produtos.GetValueOrDefault(i.ProdutoId) ?? string.Empty, i.Quantidade)).ToList(),
+                p.Total,
+                p.Observacoes)).ToList();
+        }
     }
 }

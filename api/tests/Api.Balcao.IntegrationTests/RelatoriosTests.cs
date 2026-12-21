@@ -172,7 +172,49 @@ namespace Api.Balcao.IntegrationTests
                 .GetProperty("clientes").GetProperty("novos").GetInt32().Should().Be(2);
         }
 
+        [Fact]
+        public async Task CsvDeLancamentosEPedidosComVirgulaDataDeBrasiliaESoDaPropriaEmpresa()
+        {
+            var dono = await CriarEmpresaELogarAsync(api, "Painel Csv");
+            var cliente = await CriarClienteAsync(dono, new { nome = "Silva; Souza" });
+            var receita = await IdAsync(await dono.PostAsJsonAsync("/api/v1/lancamentos",
+                new { tipo = "Receita", descricao = "Aula \"extra\"", categoria = "Aulas", valor = 1234.5m, vencimento = "2025-03-09", clienteId = cliente }));
+            await dono.PatchAsync($"/api/v1/lancamentos/pagar/{receita}", null);
+            await PagoEmAsync(receita, new DateTime(2025, 3, 10, 2, 30, 0, DateTimeKind.Utc)); //23:30 do dia 9 em Brasília
+            var xTudo = await PedidosTests.CriarProdutoAsync(dono, "X-Tudo", 32.90m, controlaEstoque: false);
+            await PedidosTests.CriarPedidoAsync(dono, "Pedido", cliente, (xTudo, 2.5m));
+            var outra = await CriarEmpresaELogarAsync(api, "Painel Csv Outra");
+
+            var lancamentos = await dono.GetAsync("/api/v1/relatorios/lancamentos.csv?de=2025-03-01&ate=2025-03-31");
+            lancamentos.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
+            lancamentos.Content.Headers.ContentDisposition!.FileName.Should().Contain("lancamentos-2025-03-01-a-2025-03-31.csv");
+            (await TextoAsync(lancamentos)).Should().Be(
+                "Vencimento;Tipo;Descrição;Categoria;Cliente;Valor;Situação;Pago em\r\n" +
+                "09/03/2025;Receita;\"Aula \"\"extra\"\"\";Aulas;\"Silva; Souza\";1234,50;Pago;09/03/2025 23:30\r\n");
+
+            var hoje = HojeEmBrasilia.ToString("yyyy-MM-dd");
+            var pedidos = await TextoAsync(await dono.GetAsync($"/api/v1/relatorios/pedidos.csv?de={hoje}&ate={hoje}"));
+            pedidos.Split("\r\n")[0].Should().Be("Data;Tipo;Status;Cliente;Itens;Total;Observações");
+            pedidos.Split("\r\n")[1].Should().EndWith(";Pedido;Recebido;\"Silva; Souza\";2,5x X-Tudo;82,25;");
+
+            //A outra empresa, no mesmo período, recebe só o cabeçalho
+            (await TextoAsync(await outra.GetAsync("/api/v1/relatorios/lancamentos.csv?de=2025-03-01&ate=2025-03-31")))
+                .Should().Be("Vencimento;Tipo;Descrição;Categoria;Cliente;Valor;Situação;Pago em\r\n");
+
+            //Sem o Financeiro, não há CSV de lançamentos; o de pedidos continua
+            (await dono.PutAsJsonAsync("/api/v1/modulos/financeiro", new { ativo = false })).EnsureSuccessStatusCode();
+            (await dono.GetAsync("/api/v1/relatorios/lancamentos.csv")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await dono.GetAsync("/api/v1/relatorios/pedidos.csv")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
         #region Auxiliares
+
+        //Tira o BOM do começo, que o teste do Csv já confere
+        private static async Task<string> TextoAsync(HttpResponseMessage resposta)
+        {
+            resposta.EnsureSuccessStatusCode();
+            return System.Text.Encoding.UTF8.GetString((await resposta.Content.ReadAsByteArrayAsync())[3..]);
+        }
 
         private static async Task<Guid> IdAsync(HttpResponseMessage resposta)
         {

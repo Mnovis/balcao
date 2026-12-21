@@ -17,6 +17,7 @@ namespace Api.Balcao.Application.Services
     public class RelatorioService(
         IRelatorioRepository relatorioRepository,
         IModuloAtivoRepository moduloAtivoRepository,
+        ILancamentoRepository lancamentoRepository,
         ITenantAtual tenantAtual,
         IMemoryCache cache) : IRelatorioService
     {
@@ -55,6 +56,52 @@ namespace Api.Balcao.Application.Services
             //(o pior caso é calcular de novo); um cache compartilhado (Redis) só se isso pesar.
             cache.Set(chave, painel, TempoNoCache);
             return painel;
+        }
+
+        //Lançamentos com vencimento no período, como na tela do financeiro
+        public async Task<ArquivoCsv> ExportarLancamentos(DateOnly? de, DateOnly? ate)
+        {
+            var (inicio, fim) = Periodo(de, ate);
+            var hoje = HorarioDeBrasilia.Hoje();
+            var lancamentos = await lancamentoRepository.ObterDoPeriodoAsync(inicio, fim.AddDays(1));
+
+            var linhas = lancamentos.Select(l => new string?[]
+            {
+                l.Vencimento.ToString("dd/MM/yyyy"),
+                l.Tipo.ToString(),
+                l.Descricao,
+                l.Categoria,
+                l.Cliente?.Nome,
+                Csv.Dinheiro(l.Valor),
+                l.Pago ? "Pago" : l.VencidoEm(hoje) ? "Vencido" : "Aberto",
+                l.PagoEm is DateTime pagoEm ? HorarioDeBrasilia.Converter(pagoEm).ToString("dd/MM/yyyy HH:mm") : null
+            });
+
+            return new ArquivoCsv(
+                $"lancamentos-{inicio:yyyy-MM-dd}-a-{fim:yyyy-MM-dd}.csv",
+                Csv.Montar([["Vencimento", "Tipo", "Descrição", "Categoria", "Cliente", "Valor", "Situação", "Pago em"], .. linhas]));
+        }
+
+        //Pedidos e orçamentos feitos no período, com a data e a hora de Brasília
+        public async Task<ArquivoCsv> ExportarPedidos(DateOnly? de, DateOnly? ate)
+        {
+            var (inicio, fim) = Periodo(de, ate);
+            var pedidos = await relatorioRepository.PedidosParaExportarAsync(Utc(inicio), Utc(fim.AddDays(1)));
+
+            var linhas = pedidos.Select(p => new string?[]
+            {
+                HorarioDeBrasilia.Converter(p.Data).ToString("dd/MM/yyyy HH:mm"),
+                p.Tipo.ToString(),
+                p.Status.ToString(),
+                p.Cliente,
+                string.Join(", ", p.Itens.Select(i => $"{Csv.Quantidade(i.Quantidade)}x {i.Produto}")),
+                Csv.Dinheiro(p.Total),
+                p.Observacoes
+            });
+
+            return new ArquivoCsv(
+                $"pedidos-{inicio:yyyy-MM-dd}-a-{fim:yyyy-MM-dd}.csv",
+                Csv.Montar([["Data", "Tipo", "Status", "Cliente", "Itens", "Total", "Observações"], .. linhas]));
         }
 
         #region Blocos

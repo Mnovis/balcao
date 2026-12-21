@@ -30,10 +30,14 @@ async function repassar(request: Request, { params }: RouteContext<"/api/[...cam
   }
 
   const corpo = resposta.status === 204 ? null : await resposta.arrayBuffer();
-  return new Response(corpo, {
-    status: resposta.status,
-    headers: { "Content-Type": resposta.headers.get("Content-Type") ?? "application/json" },
+  const headersDaResposta = new Headers({
+    "Content-Type": resposta.headers.get("Content-Type") ?? "application/json",
   });
+  //O CSV vem com o nome do arquivo nesse cabeçalho: sem ele, o download sairia com o nome da rota
+  const anexo = resposta.headers.get("Content-Disposition");
+  if (anexo) headersDaResposta.set("Content-Disposition", anexo);
+
+  return new Response(corpo, { status: resposta.status, headers: headersDaResposta });
 }
 
 export { repassar as GET, repassar as POST, repassar as PUT, repassar as PATCH, repassar as DELETE };

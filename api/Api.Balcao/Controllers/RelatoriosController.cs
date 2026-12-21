@@ -27,5 +27,37 @@ namespace Api.Balcao.Controllers
                 return StatusCode(400, e.Errors.Select(e => e.ErrorMessage)); //HTTP BAD REQUEST (400)
             }
         }
+
+        //CSV dos lançamentos com vencimento no período. Exige também o Financeiro ligado.
+        [HttpGet("lancamentos.csv")]
+        [ModuloAtivo(Modulo.Financeiro)]
+        public async Task<IActionResult> GetLancamentosCsvAsync([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate)
+        {
+            try
+            {
+                var arquivo = await relatorioService.ExportarLancamentos(de, ate);
+                return File(arquivo.conteudo, "text/csv; charset=utf-8", arquivo.nome); //HTTP OK (200)
+            }
+            catch (ValidationException e)
+            {
+                return StatusCode(400, e.Errors.Select(e => e.ErrorMessage)); //HTTP BAD REQUEST (400)
+            }
+        }
+
+        //CSV dos pedidos e orçamentos feitos no período. Exige também o módulo de Pedidos ligado.
+        [HttpGet("pedidos.csv")]
+        [ModuloAtivo(Modulo.Pedidos)]
+        public async Task<IActionResult> GetPedidosCsvAsync([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate)
+        {
+            try
+            {
+                var arquivo = await relatorioService.ExportarPedidos(de, ate);
+                return File(arquivo.conteudo, "text/csv; charset=utf-8", arquivo.nome); //HTTP OK (200)
+            }
+            catch (ValidationException e)
+            {
+                return StatusCode(400, e.Errors.Select(e => e.ErrorMessage)); //HTTP BAD REQUEST (400)
+            }
+        }
     }
 }

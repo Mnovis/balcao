@@ -13,4 +13,8 @@ namespace Api.Balcao.Domain.Models
     public record ProdutoVendido(string Nome, decimal Quantidade, decimal Valor);
 
     public record HorasPorRecurso(Guid RecursoId, double Horas);
+
+    public record PedidoExportado(DateTime Data, TipoPedido Tipo, StatusPedido Status, string? Cliente, List<ItemExportado> Itens, decimal Total, string? Observacoes);
+
+    public record ItemExportado(string Produto, decimal Quantidade);
 }

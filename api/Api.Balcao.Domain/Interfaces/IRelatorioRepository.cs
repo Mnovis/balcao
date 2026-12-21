@@ -18,6 +18,11 @@ namespace Api.Balcao.Domain.Interfaces
         Task<List<Recurso>> RecursosAsync();
         Task<List<QuantidadePorDia>> ClientesNovosPorDiaAsync(DateTime de, DateTime ate);
 
+        /// <summary>
+        /// Pedidos e orçamentos feitos no período, com os nomes do cliente e dos produtos.
+        /// </summary>
+        Task<List<PedidoExportado>> PedidosParaExportarAsync(DateTime de, DateTime ate);
+
         #endregion
     }
 }

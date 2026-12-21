@@ -30,5 +30,8 @@ namespace Api.Balcao.Application.DTOs
 
     public record ClientesDoPainel(int novos, int novosAnterior, List<QuantidadeDoDia> porDia);
 
+    //Arquivo pronto para download: o nome vai no cabeçalho Content-Disposition
+    public record ArquivoCsv(string nome, byte[] conteudo);
+
     public record QuantidadeDoDia(DateOnly dia, int quantidade);
 }
