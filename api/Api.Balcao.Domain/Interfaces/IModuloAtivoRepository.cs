@@ -11,6 +11,12 @@ namespace Api.Balcao.Domain.Interfaces
         Task AtualizarAsync(ModuloAtivo moduloAtivo);
         Task<List<ModuloAtivo>> ObterTodosAsync();
         Task<ModuloAtivo?> ObterPorModuloAsync(Modulo modulo);
+        Task InserirVariosAsync(IEnumerable<ModuloAtivo> modulos);
+        Task<List<Modulo>> ObterLigadosAsync();
+
+        /// <summary>
+        /// O módulo vale de verdade: ligado pelo Dono e dentro do limite do plano.
+        /// </summary>
         Task<bool> EstaLigadoAsync(Modulo modulo);
 
         #endregion

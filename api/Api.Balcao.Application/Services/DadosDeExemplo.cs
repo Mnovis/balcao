@@ -102,20 +102,25 @@ namespace Api.Balcao.Application.Services
                 }
 
                 //Cada segmento usa módulos diferentes (detalhes em DadosDeExemplo.Pedidos.cs, .Agenda.cs e .Financeiro.cs).
-                //O Financeiro fica ligado nas quatro.
+                //A conta nasce no Grátis com tudo desligado: Tijolo, Prumo e Anilha ganham o Pro de cortesia,
+                //e a Chave Certa fica no Grátis, com os 2 módulos que ele permite.
                 var lancamentos = new Lancamentos(dataContext, conta.empresaId);
                 var caixa = new Caixa(dataContext, conta.empresaId);
                 var horarios = new Horarios(dataContext, conta.empresaId);
                 switch (exemplo.Email)
                 {
                     case "dono@tijolo.test":
-                        CriarHamburgueria(lancamentos, clientes, sorteio); CriarCaixaDaHamburgueria(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                        CriarHamburgueria(lancamentos, clientes, sorteio); CriarCaixaDaHamburgueria(caixa);
+                        lancamentos.ProDeCortesia(); lancamentos.Ligar(Modulo.Pedidos, Modulo.Estoque, Modulo.Financeiro, Modulo.Relatorios); break;
                     case "dono@prumo.test":
-                        CriarLojaDeMaterial(lancamentos, clientes, sorteio); CriarCaixaDaLojaDeMaterial(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                        CriarLojaDeMaterial(lancamentos, clientes, sorteio); CriarCaixaDaLojaDeMaterial(caixa);
+                        lancamentos.ProDeCortesia(); lancamentos.Ligar(Modulo.Pedidos, Modulo.Estoque, Modulo.Financeiro, Modulo.Relatorios); break;
                     case "dona@anilha.test":
-                        CriarAcademia(horarios, clientes, sorteio); CriarCaixaDaAcademia(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                        CriarAcademia(horarios, clientes, sorteio); CriarCaixaDaAcademia(caixa, clientes);
+                        lancamentos.ProDeCortesia(); lancamentos.Ligar(Modulo.Agenda, Modulo.Financeiro, Modulo.Relatorios); break;
                     case "dona@chavecerta.test":
-                        CriarImobiliaria(horarios, clientes, sorteio); CriarCaixaDaImobiliaria(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                        CriarImobiliaria(horarios, clientes, sorteio); CriarCaixaDaImobiliaria(caixa, clientes);
+                        lancamentos.Ligar(Modulo.Agenda, Modulo.Financeiro); break;
                 }
             }
 

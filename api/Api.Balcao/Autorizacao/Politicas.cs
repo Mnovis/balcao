@@ -26,6 +26,9 @@ namespace Api.Balcao.Autorizacao
         //Ver o painel e os relatórios: Dono e Gerente
         public const string PodeVerRelatorios = "PodeVerRelatorios";
 
+        //Ver o plano, assinar o Pro e gerenciar a assinatura: só o Dono
+        public const string PodeGerenciarPlano = "PodeGerenciarPlano";
+
         //Ligar e desligar módulos: só o Dono
         public const string PodeGerenciarModulos = "PodeGerenciarModulos";
 
@@ -37,6 +40,7 @@ namespace Api.Balcao.Autorizacao
                 .AddPolicy(PodeEditarRecursos, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeEditarFinanceiro, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
                 .AddPolicy(PodeVerRelatorios, policy => policy.RequireRole(Perfil.Dono, Perfil.Gerente))
+                .AddPolicy(PodeGerenciarPlano, policy => policy.RequireRole(Perfil.Dono))
                 .AddPolicy(PodeGerenciarModulos, policy => policy.RequireRole(Perfil.Dono));
         }
 

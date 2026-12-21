@@ -64,15 +64,16 @@ namespace Api.Balcao.IntegrationTests
 
             #endregion
 
-            #region Anilha e Chave Certa: Pedidos e Estoque desligados, Agenda ligada
+            #region Planos: Anilha no Pro com Agenda, Financeiro e Relatórios; Chave Certa no Grátis com Agenda e Financeiro
 
-            foreach (var email in new[] { "dona@anilha.test", "dona@chavecerta.test" })
+            foreach (var (email, plano, relatorios) in new[] { ("dona@anilha.test", "Pro", true), ("dona@chavecerta.test", "Gratis", false) })
             {
                 var empresa = await LogarAsync(api, email, SenhaDosExemplos);
 
+                (await empresa.GetFromJsonAsync<JsonElement>("/api/v1/assinatura")).GetProperty("plano").GetString().Should().Be(plano);
                 (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/modulos"))!
                     .ToDictionary(m => m.GetProperty("modulo").GetString()!, m => m.GetProperty("ativo").GetBoolean())
-                    .Should().BeEquivalentTo(new Dictionary<string, bool> { ["Pedidos"] = false, ["Estoque"] = false, ["Agenda"] = true, ["Financeiro"] = true, ["Relatorios"] = true });
+                    .Should().BeEquivalentTo(new Dictionary<string, bool> { ["Pedidos"] = false, ["Estoque"] = false, ["Agenda"] = true, ["Financeiro"] = true, ["Relatorios"] = relatorios });
                 (await empresa.GetAsync("/api/v1/pedidos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
                 (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/clientes")).Should().NotBeEmpty();
             }
@@ -143,14 +144,14 @@ namespace Api.Balcao.IntegrationTests
             DiasComVenda(painelPrumo).Should().BeGreaterThanOrEqualTo(20); //de segunda a sábado
 
             var chaveCerta = await LogarAsync(api, "dona@chavecerta.test", SenhaDosExemplos);
-            foreach (var empresa in new[] { anilha, chaveCerta })
-            {
-                var painel = await empresa.GetFromJsonAsync<JsonElement>(ultimos30);
-                painel.GetProperty("agenda").GetProperty("ocupacao").GetDouble().Should().BeGreaterThan(0.05);
-                painel.GetProperty("faturamento").GetProperty("total").GetDecimal().Should().BePositive();
-            }
+            var painelAnilha = await anilha.GetFromJsonAsync<JsonElement>(ultimos30);
+            painelAnilha.GetProperty("agenda").GetProperty("ocupacao").GetDouble().Should().BeGreaterThan(0.05);
+            painelAnilha.GetProperty("faturamento").GetProperty("total").GetDecimal().Should().BePositive();
 
-            foreach (var (empresa, clientes) in new[] { (tijolo, 6), (anilha, 7), (prumo, 5), (chaveCerta, 6) })
+            //A Chave Certa está no Grátis e usou os 2 módulos com Agenda e Financeiro: o painel fica para o Pro
+            (await chaveCerta.GetAsync(ultimos30)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            foreach (var (empresa, clientes) in new[] { (tijolo, 6), (anilha, 7), (prumo, 5) })
             {
                 var novos = (await empresa.GetFromJsonAsync<JsonElement>(desde61)).GetProperty("clientes");
                 novos.GetProperty("novos").GetInt32().Should().Be(clientes);

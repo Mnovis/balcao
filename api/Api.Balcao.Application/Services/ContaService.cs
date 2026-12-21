@@ -2,6 +2,7 @@ using Api.Balcao.Application.DTOs;
 using Api.Balcao.Application.Helpers;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Enums;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Domain.Validators;
 using FluentValidation;
@@ -14,11 +15,23 @@ namespace Api.Balcao.Application.Services
     public class ContaService(
         IUsuarioRepository usuarioRepository,
         IEmpresaRepository empresaRepository,
-        IPerfilRepository perfilRepository) : IContaService
+        IPerfilRepository perfilRepository,
+        IModuloAtivoRepository moduloAtivoRepository,
+        ITenantAtual tenantAtual,
+        ITransacao transacao) : IContaService
     {
         //Método para criar a conta: empresa nova + usuário Dono
         public async Task<CriarContaResponse> CriarConta(CriarContaRequest request)
         {
+            #region Recusar quem está logado (os registros da empresa nova iriam para a empresa do token)
+
+            if (tenantAtual.TenantId is not null)
+            {
+                throw new ApplicationException("Saia da conta atual para criar outra empresa.");
+            }
+
+            #endregion
+
             #region Capturar os dados enviados na requisição (REQUEST)
 
             var empresa = new Empresa
@@ -84,11 +97,18 @@ namespace Api.Balcao.Application.Services
 
             #endregion
 
-            #region Salvar empresa, usuário e vínculo de uma vez (tudo ou nada)
+            #region Salvar empresa, usuário, vínculo e módulos de uma vez (tudo ou nada)
 
             //ponytail: dois cadastros com o mesmo email no mesmo instante passam pela checagem acima
             //e o segundo cai no índice único (erro 500). Tratar como 409 se isso aparecer na prática.
-            await usuarioRepository.InserirAsync(usuario);
+            await transacao.ExecutarAsync(async () =>
+            {
+                await usuarioRepository.InserirAsync(usuario);
+
+                //Plano Grátis: a empresa nasce com os módulos desligados, e o Dono escolhe os 2 na tela de Módulos
+                await moduloAtivoRepository.InserirVariosAsync(Enum.GetValues<Modulo>()
+                    .Select(modulo => new ModuloAtivo { TenantId = empresa.Id, Modulo = modulo, Ativo = false }));
+            });
 
             #endregion
 

@@ -3,8 +3,9 @@ using Api.Balcao.Domain.Enums;
 namespace Api.Balcao.Domain.Entities
 {
     /// <summary>
-    /// Situação de um módulo numa empresa. Sem linha, o módulo está ligado:
-    /// a linha só aparece quando o Dono liga ou desliga o módulo pela primeira vez.
+    /// Situação de um módulo numa empresa, como o Dono deixou. A conta nova já nasce com uma linha desligada
+    /// por módulo; nas empresas de antes dos planos, sem linha, o módulo está ligado.
+    /// Ligado não basta: o plano decide se ele vale (Assinatura.ModulosQueValem).
     /// </summary>
     public class ModuloAtivo
     {

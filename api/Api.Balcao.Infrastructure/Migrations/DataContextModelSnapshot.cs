@@ -81,6 +81,58 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.ToTable("AGENDAMENTOS", (string)null);
                 });
 
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Assinatura", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime>("DataAtualizacao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_ATUALIZACAO");
+
+                    b.Property<string>("Plano")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("PLANO");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("STATUS");
+
+                    b.Property<string>("StripeCustomerId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("STRIPE_CUSTOMER_ID");
+
+                    b.Property<string>("StripeSubscriptionId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("STRIPE_SUBSCRIPTION_ID");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<DateTime?>("ValidaAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("VALIDA_ATE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StripeSubscriptionId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("ASSINATURAS", (string)null);
+                });
+
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -810,6 +862,15 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.Navigation("Cliente");
 
                     b.Navigation("Recurso");
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Assinatura", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.Cliente", b =>

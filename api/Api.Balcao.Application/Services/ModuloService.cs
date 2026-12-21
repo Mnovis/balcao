@@ -8,18 +8,21 @@ using FluentValidation.Results;
 
 namespace Api.Balcao.Application.Services
 {
-    public class ModuloService(IModuloAtivoRepository moduloAtivoRepository) : IModuloService
+    public class ModuloService(
+        IModuloAtivoRepository moduloAtivoRepository,
+        IAssinaturaRepository assinaturaRepository) : IModuloService
     {
         //Método para listar todos os módulos com a situação na empresa logada
         public async Task<List<ModuloResponse>> ObterModulos()
         {
-            var linhas = await moduloAtivoRepository.ObterTodosAsync();
+            var ligados = await moduloAtivoRepository.ObterLigadosAsync();
+            var valem = Assinatura.ModulosQueValem(ligados, await assinaturaRepository.ProValeAsync());
 
-            //Módulo sem linha no banco está ligado
             return Enum.GetValues<Modulo>()
                 .Select(modulo => new ModuloResponse(
                     modulo.ToString(),
-                    linhas.FirstOrDefault(l => l.Modulo == modulo)?.Ativo ?? true))
+                    valem.Contains(modulo),
+                    ligados.Contains(modulo) && !valem.Contains(modulo)))
                 .ToList();
         }
 
@@ -44,6 +47,19 @@ namespace Api.Balcao.Application.Services
 
             #endregion
 
+            #region Verificar o limite do plano Grátis
+
+            var ligados = await moduloAtivoRepository.ObterLigadosAsync();
+            var pro = await assinaturaRepository.ProValeAsync();
+
+            if (ativo && !pro && ligados.Count(m => m != modulo) >= Assinatura.ModulosNoGratis)
+            {
+                throw new ValidationException([new ValidationFailure("ativo",
+                    $"O plano Grátis permite {Assinatura.ModulosNoGratis} módulos. Assine o Pro para ligar mais.")]);
+            }
+
+            #endregion
+
             #region Gravar a situação do módulo (cria a linha na primeira vez)
 
             var moduloAtivo = await moduloAtivoRepository.ObterPorModuloAsync(modulo);
@@ -61,7 +77,7 @@ namespace Api.Balcao.Application.Services
 
             #endregion
 
-            return new ModuloResponse(modulo.ToString(), ativo);
+            return (await ObterModulos()).Single(m => m.modulo == modulo.ToString());
         }
     }
 }

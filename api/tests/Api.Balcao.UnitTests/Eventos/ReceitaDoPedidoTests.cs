@@ -51,6 +51,8 @@ namespace Api.Balcao.UnitTests.Eventos
             public Task AtualizarAsync(ModuloAtivo moduloAtivo) => throw new NotImplementedException();
             public Task<List<ModuloAtivo>> ObterTodosAsync() => throw new NotImplementedException();
             public Task<ModuloAtivo?> ObterPorModuloAsync(Modulo modulo) => throw new NotImplementedException();
+            public Task InserirVariosAsync(IEnumerable<ModuloAtivo> modulos) => throw new NotImplementedException();
+            public Task<List<Modulo>> ObterLigadosAsync() => throw new NotImplementedException();
         }
     }
 }

@@ -1,5 +1,8 @@
 using Api.Balcao.Application.Helpers;
 using Api.Balcao.Domain.Entities;
+using Api.Balcao.Domain.Enums;
+using Api.Balcao.Infrastructure.Contexts;
+using Microsoft.EntityFrameworkCore;
 using Api.Balcao.Domain.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -16,7 +19,29 @@ namespace Api.Balcao.IntegrationTests
     {
         public const string Senha = "Senha@123";
 
+        /// <summary>
+        /// Empresa no Pro (de cortesia) com todos os módulos ligados: os testes de cada módulo não dependem do plano.
+        /// Para testar o plano, use CriarEmpresaNoGratisAsync.
+        /// </summary>
         public static async Task<HttpClient> CriarEmpresaELogarAsync(ApiFixture api, string nomeEmpresa)
+        {
+            var http = await CriarEmpresaNoGratisAsync(api, nomeEmpresa);
+            var empresaId = Guid.Parse(ClaimDoToken(http, "tenantId"));
+
+            using var scope = api.Services.CreateScope();
+            var dataContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+            dataContext.Add(new Assinatura { TenantId = empresaId, Plano = Plano.Pro, Status = StatusAssinatura.Ativa });
+            await dataContext.SaveChangesAsync();
+            await dataContext.Set<ModuloAtivo>().IgnoreQueryFilters().Where(m => m.TenantId == empresaId)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.Ativo, true));
+
+            return http;
+        }
+
+        /// <summary>
+        /// Empresa como sai do cadastro: plano Grátis, com os módulos desligados.
+        /// </summary>
+        public static async Task<HttpClient> CriarEmpresaNoGratisAsync(ApiFixture api, string nomeEmpresa)
         {
             var email = $"{Guid.NewGuid():N}@teste.test";
 

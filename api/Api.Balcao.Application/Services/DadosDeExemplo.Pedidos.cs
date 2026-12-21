@@ -92,13 +92,18 @@ namespace Api.Balcao.Application.Services
             private readonly Dictionary<Guid, Produto> _produtos = new();
             private readonly Dictionary<Guid, decimal> _saldos = new();
 
-            public void Desligar(params Modulo[] modulos)
+            //As linhas dos módulos já existem (a conta nasce com todos desligados): liga só os que o exemplo usa
+            public void Ligar(params Modulo[] modulos)
             {
-                foreach (var modulo in modulos)
+                foreach (var linha in dataContext.Set<ModuloAtivo>().Local.Where(m => m.TenantId == tenantId && modulos.Contains(m.Modulo)))
                 {
-                    dataContext.Add(new ModuloAtivo { TenantId = tenantId, Modulo = modulo, Ativo = false });
+                    linha.Ativo = true;
                 }
             }
+
+            //Pro sem Stripe e sem data de fim, só para os exemplos
+            public void ProDeCortesia() =>
+                dataContext.Add(new Assinatura { TenantId = tenantId, Plano = Plano.Pro, Status = StatusAssinatura.Ativa });
 
             public Produto Produto(string nome, string sku, decimal preco, decimal custo, string unidade, decimal estoqueMinimo, bool controlaEstoque)
             {
