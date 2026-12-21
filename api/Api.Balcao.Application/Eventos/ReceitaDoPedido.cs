@@ -21,19 +21,8 @@ namespace Api.Balcao.Application.Eventos
             //O mesmo evento duas vezes não vira duas receitas (o índice único em PEDIDO_ID também garante)
             if (await lancamentoRepository.ExisteDoPedidoAsync(evento.PedidoId)) return;
 
-            var feitoEm = HorarioDeBrasilia.Converter(evento.PedidoFeitoEm);
-
-            await lancamentoRepository.InserirAsync(new Lancamento
-            {
-                Tipo = TipoLancamento.Receita,
-                Descricao = $"Pedido de {feitoEm:dd/MM} às {feitoEm:HH:mm}",
-                Categoria = "Venda",
-                Valor = evento.Total,
-                Vencimento = HorarioDeBrasilia.Hoje(),
-                PagoEm = DateTime.UtcNow,
-                ClienteId = evento.ClienteId,
-                PedidoId = evento.PedidoId
-            });
+            await lancamentoRepository.InserirAsync(Lancamento.DaVenda(evento.PedidoId, evento.ClienteId, evento.Total,
+                HorarioDeBrasilia.Converter(evento.PedidoFeitoEm), HorarioDeBrasilia.Hoje(), DateTime.UtcNow));
         }
     }
 }

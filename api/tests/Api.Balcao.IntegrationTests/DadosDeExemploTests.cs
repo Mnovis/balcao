@@ -18,7 +18,7 @@ namespace Api.Balcao.IntegrationTests
         private const string SenhaDosExemplos = "Balcao@2026";
 
         [Fact]
-        public async Task CriaAsQuatroEmpresasComPedidosEstoqueAgendaModulosEEquipe()
+        public async Task CriaAsQuatroEmpresasComPedidosEstoqueAgendaFinanceiroModulosEEquipe()
         {
             using (var scope = api.Services.CreateScope())
             {
@@ -96,6 +96,34 @@ namespace Api.Balcao.IntegrationTests
 
             #endregion
 
+            #region Financeiro: pedidos entregues viraram receita, mensalidades da Anilha e vencidos em todas
+
+            var caixaTijolo = await LancamentosAsync(tijolo);
+            var vendaTijolo = caixaTijolo.Should().ContainSingle(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String).Subject;
+            vendaTijolo.GetProperty("valor").GetDecimal().Should().Be(38.90m); //X-Tudo e refrigerante
+            vendaTijolo.GetProperty("situacao").GetString().Should().Be("Pago");
+            caixaTijolo.Count(l => l.GetProperty("tipo").GetString() == "Despesa").Should().Be(5);
+
+            var caixaPrumo = await LancamentosAsync(prumo);
+            caixaPrumo.Should().ContainSingle(l => l.GetProperty("pedidoId").ValueKind == JsonValueKind.String)
+                .Which.GetProperty("valor").GetDecimal().Should().Be(6405.00m); //a obra da construtora
+
+            var anilha = await LogarAsync(api, "dona@anilha.test", SenhaDosExemplos);
+            (await anilha.GetFromJsonAsync<List<JsonElement>>("/api/v1/mensalidades")).Should().HaveCount(5);
+            var caixaAnilha = await LancamentosAsync(anilha);
+            caixaAnilha.Count(l => l.GetProperty("categoria").GetString() == "Mensalidade").Should().Be(10);
+            caixaAnilha.Should().Contain(l => l.GetProperty("clienteNome").GetString() == "Joana Freitas" && l.GetProperty("situacao").GetString() == "Vencido");
+
+            var caixaChaveCerta = await LancamentosAsync(await LogarAsync(api, "dona@chavecerta.test", SenhaDosExemplos));
+            caixaChaveCerta.Select(l => l.GetProperty("situacao").GetString()).Should().Contain(["Pago", "Aberto", "Vencido"]);
+
+            foreach (var caixa in new[] { caixaTijolo, caixaPrumo, caixaAnilha, caixaChaveCerta })
+            {
+                caixa.Should().Contain(l => l.GetProperty("situacao").GetString() == "Vencido");
+            }
+
+            #endregion
+
             #region Equipe: os três papéis na Tijolo e uma pessoa em duas empresas
 
             var equipe = await tijolo.GetFromJsonAsync<JsonElement>("/api/v1/equipe");
@@ -116,6 +144,18 @@ namespace Api.Balcao.IntegrationTests
                 .Should().Equal("Prumo Materiais de Construção", "Tijolo");
 
             #endregion
+        }
+
+        //O mês passado, este e o próximo: os exemplos ficam entre 15 dias atrás e 12 dias à frente, mais o mês passado das mensalidades
+        private static async Task<List<JsonElement>> LancamentosAsync(HttpClient http)
+        {
+            var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "America/Sao_Paulo"));
+            var todos = new List<JsonElement>();
+            foreach (var meses in new[] { -1, 0, 1 })
+            {
+                todos.AddRange((await http.GetFromJsonAsync<List<JsonElement>>($"/api/v1/lancamentos?mes={hoje.AddMonths(meses):yyyy-MM}"))!);
+            }
+            return todos;
         }
 
         private static async Task<Dictionary<string, JsonElement>> ProdutosPorNomeAsync(HttpClient http)

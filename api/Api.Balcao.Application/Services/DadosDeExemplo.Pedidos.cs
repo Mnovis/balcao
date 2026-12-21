@@ -1,3 +1,4 @@
+using Api.Balcao.Application.Helpers;
 using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Enums;
 using Api.Balcao.Infrastructure.Contexts;
@@ -142,9 +143,16 @@ namespace Api.Balcao.Application.Services
                 return pedido;
             }
 
+            //Como na API: o pedido que chega em Entregue vira receita paga no financeiro
             public void Avancar(Pedido pedido, int vezes)
             {
                 for (var i = 0; i < vezes; i++) pedido.Avancar();
+
+                if (pedido.Status != StatusPedido.Entregue) return;
+                var receita = Lancamento.DaVenda(pedido.Id, pedido.ClienteId, pedido.Total,
+                    HorarioDeBrasilia.Converter(pedido.DataCadastro), HorarioDeBrasilia.Hoje(), _agora);
+                receita.TenantId = tenantId;
+                dataContext.Add(receita);
             }
 
             public void Converter(Pedido orcamento, int horasAtras)

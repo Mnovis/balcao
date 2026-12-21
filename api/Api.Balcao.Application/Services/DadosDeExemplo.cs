@@ -96,14 +96,21 @@ namespace Api.Balcao.Application.Services
                     clientes[cliente.Nome] = cliente.Id;
                 }
 
-                //Cada segmento usa módulos diferentes (os detalhes ficam em DadosDeExemplo.Pedidos.cs e DadosDeExemplo.Agenda.cs)
+                //Cada segmento usa módulos diferentes (detalhes em DadosDeExemplo.Pedidos.cs, .Agenda.cs e .Financeiro.cs).
+                //O Financeiro fica ligado nas quatro.
                 var lancamentos = new Lancamentos(dataContext, conta.empresaId);
+                var caixa = new Caixa(dataContext, conta.empresaId);
+                var horarios = new Horarios(dataContext, conta.empresaId);
                 switch (exemplo.Email)
                 {
-                    case "dono@tijolo.test": CriarHamburgueria(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
-                    case "dono@prumo.test": CriarLojaDeMaterial(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
-                    case "dona@anilha.test": lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); CriarAcademia(new Horarios(dataContext, conta.empresaId), clientes); break;
-                    case "dona@chavecerta.test": lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); CriarImobiliaria(new Horarios(dataContext, conta.empresaId), clientes); break;
+                    case "dono@tijolo.test":
+                        CriarHamburgueria(lancamentos, clientes); CriarCaixaDaHamburgueria(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                    case "dono@prumo.test":
+                        CriarLojaDeMaterial(lancamentos, clientes); CriarCaixaDaLojaDeMaterial(caixa); lancamentos.Desligar(Modulo.Agenda); break;
+                    case "dona@anilha.test":
+                        CriarAcademia(horarios, clientes); CriarCaixaDaAcademia(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                    case "dona@chavecerta.test":
+                        CriarImobiliaria(horarios, clientes); CriarCaixaDaImobiliaria(caixa, clientes); lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
                 }
             }
 

@@ -53,6 +53,21 @@ namespace Api.Balcao.Domain.Entities
 
         public Cliente? Cliente { get; set; }
 
+        /// <summary>
+        /// A receita já paga de um pedido entregue. "feitoEm" já vem no horário de Brasília, para a descrição.
+        /// </summary>
+        public static Lancamento DaVenda(Guid pedidoId, Guid? clienteId, decimal total, DateTime feitoEm, DateOnly hoje, DateTime agora) => new()
+        {
+            Tipo = TipoLancamento.Receita,
+            Descricao = $"Pedido de {feitoEm:dd/MM} às {feitoEm:HH:mm}",
+            Categoria = "Venda",
+            Valor = total,
+            Vencimento = hoje,
+            PagoEm = agora,
+            ClienteId = clienteId,
+            PedidoId = pedidoId
+        };
+
         public bool Pago => PagoEm != null;
 
         /// <summary>
