@@ -159,7 +159,7 @@ EXCLUDE USING gist ("RECURSO_ID" WITH =, tstzrange("INICIO", "FIM") WITH &&)
 WHERE ("STATUS" <> 'Cancelado')
 ```
 
-Ela funciona como um índice único para intervalos: o banco recusa um horário não cancelado que se sobreponha (`&&`) a outro do mesmo recurso, mesmo com as duas gravações ao mesmo tempo. A API transforma esse erro (`23P01`) no mesmo 409. Cancelar libera o horário.
+Ela funciona como um índice único para intervalos: o banco recusa um horário não cancelado que se sobreponha (`&&`) a outro do mesmo recurso, mesmo com as duas gravações ao mesmo tempo. A API transforma esse erro (`23P01`) no mesmo 409. Com várias marcações juntas, o PostgreSQL às vezes desfaz o empate com um deadlock (`40P01`): esse também vira 409, com o pedido para conferir a agenda e tentar de novo. Cancelar libera o horário.
 
 **Fusos:** o banco guarda o instante em UTC (`timestamptz`). A tela mostra e recebe no horário de Brasília, e a conversão fica num arquivo só do front (`lib/datas.ts`, com testes no Vitest). O Brasil não tem horário de verão desde 2019, então Brasília é sempre UTC-3.
 
