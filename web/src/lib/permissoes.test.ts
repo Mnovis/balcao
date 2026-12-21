@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { podeEditarEstoque, podeGerenciarEquipe, podeGerenciarModulos, podeRemover } from "./permissoes";
+import { podeEditarEstoque, podeEditarRecursos, podeGerenciarEquipe, podeGerenciarModulos, podeRemover } from "./permissoes";
 
 describe("permissões por papel (mesma tabela da API)", () => {
-  it("Dono e Gerente editam estoque e equipe; o Atendente só consulta", () => {
+  it("Dono e Gerente editam estoque, recursos e equipe; o Atendente só consulta", () => {
     expect(["Dono", "Gerente", "Atendente"].map(podeEditarEstoque)).toEqual([true, true, false]);
     expect(["Dono", "Gerente", "Atendente"].map(podeGerenciarEquipe)).toEqual([true, true, false]);
+    expect(["Dono", "Gerente", "Atendente"].map(podeEditarRecursos)).toEqual([true, true, false]);
   });
 
   it("só o Dono mexe nos módulos", () => {

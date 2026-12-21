@@ -8,6 +8,11 @@ export function podeEditarEstoque(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";
 }
 
+//Cadastrar, editar e desativar os recursos da agenda. Os três papéis marcam horários.
+export function podeEditarRecursos(perfil?: string): boolean {
+  return perfil === "Dono" || perfil === "Gerente";
+}
+
 //Convidar pessoas, ver a equipe e remover quem saiu
 export function podeGerenciarEquipe(perfil?: string): boolean {
   return perfil === "Dono" || perfil === "Gerente";

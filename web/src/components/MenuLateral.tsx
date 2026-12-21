@@ -17,6 +17,7 @@ const ITENS: ItemMenu[] = [
   { href: "/clientes", texto: "Clientes" },
   { href: "/pedidos", texto: "Pedidos", modulos: ["Pedidos"] },
   { href: "/produtos", texto: "Produtos", modulos: ["Pedidos", "Estoque"] },
+  { href: "/agenda/recursos", texto: "Agenda", modulos: ["Agenda"] },
   { href: "/equipe", texto: "Equipe", permitido: podeGerenciarEquipe },
   { href: "/modulos", texto: "Módulos", permitido: podeGerenciarModulos },
 ];
