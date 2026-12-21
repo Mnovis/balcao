@@ -139,14 +139,14 @@ function Painel() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Produto</TableHead>
-                        <TableHead className="text-right">Quantidade</TableHead>
+                        <TableHead className="text-right">Qtd.</TableHead>
                         <TableHead className="text-right">Valor</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {dados.pedidos.maisVendidos.map((p) => (
                         <TableRow key={p.nome}>
-                          <TableCell>{p.nome}</TableCell>
+                          <TableCell className="whitespace-normal">{p.nome}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatarQuantidade(p.quantidade)}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatarMoeda(p.valor)}</TableCell>
                         </TableRow>
@@ -200,7 +200,7 @@ function Numero({ titulo, valor, variacao, dias }: { titulo: string; valor: stri
 
 function Bloco({ titulo, subtitulo, className, children }: { titulo: string; subtitulo: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`space-y-3 rounded-lg border p-4 ${className ?? ""}`}>
+    <section className={`min-w-0 space-y-3 rounded-lg border p-4 ${className ?? ""}`}>
       <div>
         <h2 className="font-medium">{titulo}</h2>
         <p className="text-xs text-muted-foreground">{subtitulo}</p>
@@ -239,7 +239,7 @@ function GraficoPorDia<C extends "valor" | "quantidade">({
           <ChartTooltip cursor={{ fill: "var(--muted)" }}
             content={<ChartTooltipContent labelFormatter={(_, itens) => formatarDiaDoCalendario(String(itens?.[0]?.payload?.dia ?? ""))}
               formatter={(valor) => <span className="font-medium tabular-nums">{formatar(Number(valor))}</span>} />} />
-          <Bar dataKey={chave} fill={`var(--color-${chave})`} radius={[4, 4, 0, 0]} />
+          <Bar dataKey={chave} fill={`var(--color-${chave})`} radius={[4, 4, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ChartContainer>
       <details className="text-sm">
@@ -280,7 +280,7 @@ function GraficoDeBarrasDeitadas<C extends "quantidade" | "ocupacao">({
       <BarChart data={dados} layout="vertical" margin={{ left: 4, right: 48 }} barCategoryGap={6}>
         <XAxis type="number" hide domain={dominio ?? [0, "dataMax"]} />
         <YAxis type="category" dataKey="nome" width={110} tickLine={false} axisLine={false} />
-        <Bar dataKey={chave} fill={`var(--color-${chave})`} radius={[0, 4, 4, 0]} minPointSize={2}>
+        <Bar dataKey={chave} fill={`var(--color-${chave})`} radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false}>
           <LabelList dataKey={chave} position="right" className="fill-foreground tabular-nums" formatter={(v) => formatar(Number(v))} />
         </Bar>
       </BarChart>
