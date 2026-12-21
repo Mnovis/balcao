@@ -21,6 +21,11 @@ namespace Api.Balcao.Domain.Interfaces
         Task<bool> ExisteDoClienteAsync(Guid clienteId);
         Task<bool> ExisteDoPedidoAsync(Guid pedidoId);
 
+        /// <summary>
+        /// Se a mensalidade já tem lançamento no mês deste vencimento (mesmo com outro dia, se o dia mudou).
+        /// </summary>
+        Task<bool> ExisteDaMensalidadeNoMesAsync(Guid mensalidadeId, DateOnly vencimento);
+
         #endregion
     }
 }

@@ -293,6 +293,10 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("DESCRICAO");
 
+                    b.Property<Guid?>("MensalidadeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("MENSALIDADE_ID");
+
                     b.Property<DateTime?>("PagoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("PAGO_EM");
@@ -327,9 +331,59 @@ namespace Api.Balcao.Infrastructure.Migrations
                     b.HasIndex("PedidoId")
                         .IsUnique();
 
+                    b.HasIndex("MensalidadeId", "Vencimento")
+                        .IsUnique();
+
                     b.HasIndex("TenantId", "Vencimento");
 
                     b.ToTable("LANCAMENTOS", (string)null);
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Mensalidade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("ID");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ATIVA");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CLIENTE_ID");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DATA_CADASTRO");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("DESCRICAO");
+
+                    b.Property<int>("DiaVencimento")
+                        .HasColumnType("integer")
+                        .HasColumnName("DIA_VENCIMENTO");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TENANT_ID");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("VALOR");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("MENSALIDADES", (string)null);
                 });
 
             modelBuilder.Entity("Api.Balcao.Domain.Entities.ModuloAtivo", b =>
@@ -814,10 +868,32 @@ namespace Api.Balcao.Infrastructure.Migrations
                         .HasForeignKey("ClienteId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Api.Balcao.Domain.Entities.Mensalidade", null)
+                        .WithMany()
+                        .HasForeignKey("MensalidadeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Api.Balcao.Domain.Entities.Pedido", null)
                         .WithMany()
                         .HasForeignKey("PedidoId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("Api.Balcao.Domain.Entities.Mensalidade", b =>
+                {
+                    b.HasOne("Api.Balcao.Domain.Entities.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.HasOne("Api.Balcao.Domain.Entities.Empresa", null)
                         .WithMany()

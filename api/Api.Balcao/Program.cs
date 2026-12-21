@@ -65,6 +65,7 @@ builder.Services.AddScoped<IProdutoService, ProdutoService>();
 builder.Services.AddScoped<IRecursoService, RecursoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 builder.Services.AddScoped<ILancamentoService, LancamentoService>();
+builder.Services.AddScoped<IMensalidadeService, MensalidadeService>();
 
 //Eventos entre módulos: quem reage a cada evento se registra aqui
 builder.Services.AddScoped<IEventos, PublicadorDeEventos>();
@@ -86,6 +87,7 @@ builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
 builder.Services.AddScoped<IRecursoRepository, RecursoRepository>();
 builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
 builder.Services.AddScoped<ILancamentoRepository, LancamentoRepository>();
+builder.Services.AddScoped<IMensalidadeRepository, MensalidadeRepository>();
 builder.Services.AddScoped<IMovimentoEstoqueRepository, MovimentoEstoqueRepository>();
 builder.Services.AddScoped<ITransacao, Transacao>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();

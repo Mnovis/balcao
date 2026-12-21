@@ -72,5 +72,14 @@ namespace Api.Balcao.Infrastructure.Repositories
         {
             return await dataContext.Set<Lancamento>().AnyAsync(l => l.PedidoId == pedidoId);
         }
+
+        public async Task<bool> ExisteDaMensalidadeNoMesAsync(Guid mensalidadeId, DateOnly vencimento)
+        {
+            var inicioDoMes = new DateOnly(vencimento.Year, vencimento.Month, 1);
+            var fimDoMes = inicioDoMes.AddMonths(1);
+
+            return await dataContext.Set<Lancamento>()
+                .AnyAsync(l => l.MensalidadeId == mensalidadeId && l.Vencimento >= inicioDoMes && l.Vencimento < fimDoMes);
+        }
     }
 }

@@ -24,6 +24,7 @@ namespace Api.Balcao.Infrastructure.Mappings
             builder.Property(l => l.PagoEm).HasColumnName("PAGO_EM");
             builder.Property(l => l.ClienteId).HasColumnName("CLIENTE_ID");
             builder.Property(l => l.PedidoId).HasColumnName("PEDIDO_ID");
+            builder.Property(l => l.MensalidadeId).HasColumnName("MENSALIDADE_ID");
             builder.Property(l => l.DataCadastro).HasColumnName("DATA_CADASTRO").IsRequired();
 
             //O caixa do mês: empresa e vencimento, nessa ordem
@@ -31,6 +32,9 @@ namespace Api.Balcao.Infrastructure.Mappings
 
             //Um pedido vira uma receita só, mesmo se o evento chegar duas vezes
             builder.HasIndex(l => l.PedidoId).IsUnique();
+
+            //Uma mensalidade gera um lançamento por vencimento, mesmo com a tarefa rodando duas vezes
+            builder.HasIndex(l => new { l.MensalidadeId, l.Vencimento }).IsUnique();
 
             builder.HasOne<Empresa>()
                 .WithMany()
@@ -45,6 +49,11 @@ namespace Api.Balcao.Infrastructure.Mappings
             builder.HasOne<Pedido>()
                 .WithMany()
                 .HasForeignKey(l => l.PedidoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<Mensalidade>()
+                .WithMany()
+                .HasForeignKey(l => l.MensalidadeId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

@@ -32,7 +32,11 @@ namespace Api.Balcao.Application.Tarefas
             services.AddScoped<IMovimentoEstoqueRepository, MovimentoEstoqueRepository>();
             services.AddScoped<IVinculoRepository, VinculoRepository>();
             services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
+            services.AddScoped<ILancamentoRepository, LancamentoRepository>();
+            services.AddScoped<IMensalidadeRepository, MensalidadeRepository>();
+            services.AddScoped<IClienteRepository, ClienteRepository>();
             services.AddScoped<IProdutoService, ProdutoService>();
+            services.AddScoped<IMensalidadeService, MensalidadeService>();
 
             return services;
         }

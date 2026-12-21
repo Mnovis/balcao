@@ -39,6 +39,11 @@ namespace Api.Balcao.Domain.Entities
         /// </summary>
         public Guid? PedidoId { get; set; }
 
+        /// <summary>
+        /// Preenchido quando o lançamento é o mês de uma mensalidade.
+        /// </summary>
+        public Guid? MensalidadeId { get; set; }
+
         public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
         public Cliente? Cliente { get; set; }
