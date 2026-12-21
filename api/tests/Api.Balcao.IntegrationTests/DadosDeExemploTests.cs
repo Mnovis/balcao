@@ -18,7 +18,7 @@ namespace Api.Balcao.IntegrationTests
         private const string SenhaDosExemplos = "Balcao@2026";
 
         [Fact]
-        public async Task CriaAsQuatroEmpresasComPedidosEstoqueModulosEEquipe()
+        public async Task CriaAsQuatroEmpresasComPedidosEstoqueAgendaModulosEEquipe()
         {
             using (var scope = api.Services.CreateScope())
             {
@@ -72,6 +72,27 @@ namespace Api.Balcao.IntegrationTests
                 (await empresa.GetAsync("/api/v1/pedidos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
                 (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/clientes")).Should().NotBeEmpty();
             }
+
+            #endregion
+
+            #region Agenda: aulas na Anilha, visitas na Chave Certa e Agenda desligada na Tijolo
+
+            var periodo = $"/api/v1/agendamentos?de={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(-7).ToString("O"))}" +
+                $"&ate={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(14).ToString("O"))}";
+
+            foreach (var (email, recursos, horarios) in new[] { ("dona@anilha.test", 3, 15), ("dona@chavecerta.test", 3, 7) })
+            {
+                var empresa = await LogarAsync(api, email, SenhaDosExemplos);
+
+                (await empresa.GetFromJsonAsync<List<JsonElement>>("/api/v1/recursos")).Should().HaveCount(recursos);
+                var agenda = await empresa.GetFromJsonAsync<List<JsonElement>>(periodo);
+                agenda.Should().HaveCount(horarios);
+                agenda!.Count(a => a.GetProperty("status").GetString() == "Cancelado").Should().Be(1);
+                agenda.Should().Contain(a => a.GetProperty("status").GetString() == "Concluido");
+                agenda.Should().Contain(a => a.GetProperty("status").GetString() == "Marcado");
+            }
+
+            (await tijolo.GetAsync("/api/v1/recursos")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
             #endregion
 

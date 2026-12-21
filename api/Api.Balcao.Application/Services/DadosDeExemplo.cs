@@ -96,13 +96,14 @@ namespace Api.Balcao.Application.Services
                     clientes[cliente.Nome] = cliente.Id;
                 }
 
-                //Cada segmento usa módulos diferentes (CriarHamburgueria e as outras ficam em DadosDeExemplo.Pedidos.cs)
+                //Cada segmento usa módulos diferentes (os detalhes ficam em DadosDeExemplo.Pedidos.cs e DadosDeExemplo.Agenda.cs)
                 var lancamentos = new Lancamentos(dataContext, conta.empresaId);
                 switch (exemplo.Email)
                 {
                     case "dono@tijolo.test": CriarHamburgueria(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
                     case "dono@prumo.test": CriarLojaDeMaterial(lancamentos, clientes); lancamentos.Desligar(Modulo.Agenda); break;
-                    default: lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); break;
+                    case "dona@anilha.test": lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); CriarAcademia(new Horarios(dataContext, conta.empresaId), clientes); break;
+                    case "dona@chavecerta.test": lancamentos.Desligar(Modulo.Pedidos, Modulo.Estoque); CriarImobiliaria(new Horarios(dataContext, conta.empresaId), clientes); break;
                 }
             }
 
