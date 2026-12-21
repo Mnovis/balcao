@@ -1,16 +1,14 @@
 import { cookies } from "next/headers";
-import { API_URL, COOKIE_SESSAO, COOKIE_TOKEN, type Sessao } from "@/lib/sessao";
+import { API_URL, COOKIE_SESSAO, COOKIE_TOKEN, gravarSessao, obterSessao, repassarErro, type RespostaAutenticar } from "@/lib/sessao";
 
-type RespostaAutenticar = {
-  nome: string;
-  empresa: string;
-  perfil: string;
-  dataHoraExpiracao: string;
-  accessToken: string;
-};
+//Quem está logado: nome, empresa e papel (o navegador nunca recebe o token)
+export async function GET() {
+  const sessao = await obterSessao();
+  return sessao ? Response.json(sessao) : Response.json({ mensagem: "Entre de novo." }, { status: 401 });
+}
 
 //Entrar: o Next chama a API, recebe o JWT e guarda num cookie httpOnly.
-//O navegador recebe só o nome e a empresa, nunca o token.
+//Quem está em várias empresas recebe a lista primeiro e manda de novo com o empresaId escolhido.
 export async function POST(request: Request) {
   const resposta = await fetch(`${API_URL}/api/v1/usuarios/autenticar`, {
     method: "POST",
@@ -18,29 +16,15 @@ export async function POST(request: Request) {
     body: await request.text(),
   });
 
-  if (!resposta.ok) {
-    return new Response(await resposta.text(), {
-      status: resposta.status,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  if (!resposta.ok) return repassarErro(resposta);
 
   const dados = (await resposta.json()) as RespostaAutenticar;
-  const sessao: Sessao = { nome: dados.nome, empresa: dados.empresa, perfil: dados.perfil };
 
-  const opcoes = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production", //só HTTPS quando estiver no ar
-    sameSite: "lax" as const, //outro site não consegue usar o cookie para chamar a API
-    path: "/",
-    expires: new Date(dados.dataHoraExpiracao), //o cookie vence junto com o token
-  };
+  if (!dados.accessToken) {
+    return Response.json({ escolherEmpresa: true, empresas: dados.empresas });
+  }
 
-  const cookieStore = await cookies();
-  cookieStore.set(COOKIE_TOKEN, dados.accessToken, opcoes);
-  cookieStore.set(COOKIE_SESSAO, JSON.stringify(sessao), opcoes);
-
-  return Response.json(sessao);
+  return Response.json(await gravarSessao(dados));
 }
 
 //Sair: apaga os cookies

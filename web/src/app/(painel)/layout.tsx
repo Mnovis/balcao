@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { BotaoSair } from "@/components/BotaoSair";
 import { MenuLateral } from "@/components/MenuLateral";
 import { Providers } from "@/components/Providers";
+import { TrocarEmpresa } from "@/components/TrocarEmpresa";
 import { obterSessao } from "@/lib/sessao";
 
 async function Usuario() {
@@ -9,13 +10,20 @@ async function Usuario() {
   if (!sessao) return null;
 
   return (
-    <span className="text-sm text-muted-foreground">
-      {sessao.nome} · <strong className="text-foreground">{sessao.empresa}</strong> · {sessao.perfil}
-    </span>
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span>{sessao.nome} ·</span>
+      {sessao.empresas.length > 1 ? (
+        <TrocarEmpresa sessao={sessao} />
+      ) : (
+        <span>
+          <strong className="text-foreground">{sessao.empresa}</strong> · {sessao.perfil}
+        </span>
+      )}
+    </div>
   );
 }
 
-//O perfil decide se o item "Módulos" aparece
+//O papel decide quais itens do menu aparecem
 async function Menu() {
   const sessao = await obterSessao();
   return <MenuLateral perfil={sessao?.perfil} />;

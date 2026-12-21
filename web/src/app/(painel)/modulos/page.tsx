@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { ListaDeModulos } from "@/app/(painel)/modulos/ListaDeModulos";
+import { podeGerenciarModulos } from "@/lib/permissoes";
 import { obterSessao } from "@/lib/sessao";
 
 //O perfil vem do cookie de sessão, lido no servidor
 async function Modulos() {
   const sessao = await obterSessao();
-  return <ListaDeModulos podeAlterar={sessao?.perfil === "Dono"} />;
+  return <ListaDeModulos podeAlterar={podeGerenciarModulos(sessao?.perfil)} />;
 }
 
 export default function ModulosPage() {

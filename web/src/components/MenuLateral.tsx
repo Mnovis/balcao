@@ -3,20 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type NomeModulo, useModulos } from "@/hooks/useModulos";
+import { podeGerenciarModulos } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 
 type ItemMenu = {
   href: string;
   texto: string;
   modulos?: NomeModulo[]; //some do menu quando todos estes módulos estão desligados
-  soDono?: boolean;
+  permitido?: (perfil?: string) => boolean; //some para quem o papel não deixa usar
 };
 
 const ITENS: ItemMenu[] = [
   { href: "/clientes", texto: "Clientes" },
   { href: "/pedidos", texto: "Pedidos", modulos: ["Pedidos"] },
   { href: "/produtos", texto: "Produtos", modulos: ["Pedidos", "Estoque"] },
-  { href: "/modulos", texto: "Módulos", soDono: true },
+  { href: "/modulos", texto: "Módulos", permitido: podeGerenciarModulos },
 ];
 
 //Esconder o menu é só conforto: quem protege de verdade é a API, que responde 403
@@ -26,7 +27,7 @@ export function MenuLateral({ perfil }: { perfil?: string }) {
 
   const visiveis = ITENS.filter(
     (item) =>
-      (!item.soDono || perfil === "Dono") &&
+      (!item.permitido || item.permitido(perfil)) &&
       (!item.modulos || modulos.data?.some((m) => item.modulos?.includes(m.modulo) && m.ativo)),
   );
 

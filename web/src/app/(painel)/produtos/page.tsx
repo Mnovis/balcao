@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useModuloLigado } from "@/hooks/useModulos";
+import { useSessao } from "@/hooks/useSessao";
 import {
   type Produto,
   type TipoMovimento,
@@ -23,6 +24,7 @@ import {
 } from "@/hooks/useProdutos";
 import { mensagensDoErro } from "@/lib/api";
 import { formatarDataHora, formatarMoeda, formatarQuantidade } from "@/lib/formatar";
+import { podeEditarEstoque } from "@/lib/permissoes";
 
 export default function ProdutosPage() {
   return (
@@ -34,6 +36,8 @@ export default function ProdutosPage() {
 
 function Produtos() {
   const produtos = useProdutos();
+  //O Atendente só consulta: os botões de cadastrar, editar e lançar nem aparecem
+  const podeEditar = podeEditarEstoque(useSessao().data?.perfil);
   //Sem o módulo Estoque, o produto é só catálogo de venda: sem saldo nem movimentos
   const comEstoque = useModuloLigado("Estoque");
   const alterarSituacao = useAlterarSituacaoProduto();
@@ -55,7 +59,7 @@ function Produtos() {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Produtos</h1>
-        <Button onClick={() => setEditando("novo")}>Novo produto</Button>
+        {podeEditar && <Button onClick={() => setEditando("novo")}>Novo produto</Button>}
       </div>
 
       {produtos.isPending && <p className="text-muted-foreground">Carregando...</p>}
@@ -63,7 +67,7 @@ function Produtos() {
 
       {produtos.data && produtos.data.length === 0 && (
         <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
-          Nenhum produto cadastrado ainda. Clique em &quot;Novo produto&quot; para começar.
+          Nenhum produto cadastrado ainda.{podeEditar && <> Clique em &quot;Novo produto&quot; para começar.</>}
         </p>
       )}
 
@@ -112,12 +116,16 @@ function Produtos() {
                         Estoque
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => setEditando(produto)}>
-                      Editar
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => alternarSituacao(produto)} disabled={alterarSituacao.isPending}>
-                      {produto.ativo ? "Desativar" : "Reativar"}
-                    </Button>
+                    {podeEditar && (
+                      <>
+                        <Button variant="outline" size="sm" onClick={() => setEditando(produto)}>
+                          Editar
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => alternarSituacao(produto)} disabled={alterarSituacao.isPending}>
+                          {produto.ativo ? "Desativar" : "Reativar"}
+                        </Button>
+                      </>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -141,7 +149,7 @@ function Produtos() {
 
       <Dialog open={estoqueDe !== null} onOpenChange={(aberta) => !aberta && setEstoqueDe(null)}>
         <DialogContent className="sm:max-w-2xl">
-          {estoqueDe !== null && <EstoqueDoProduto key={estoqueDe.id} produto={estoqueDe} />}
+          {estoqueDe !== null && <EstoqueDoProduto key={estoqueDe.id} produto={estoqueDe} podeLancar={podeEditar} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -231,7 +239,7 @@ function FormularioProduto({ produto, aoSalvar }: { produto: Produto | null; aoS
 
 const NOMES_TIPO: Record<TipoMovimento, string> = { Entrada: "Entrada", Saida: "Saída", Ajuste: "Ajuste" };
 
-function EstoqueDoProduto({ produto }: { produto: Produto }) {
+function EstoqueDoProduto({ produto, podeLancar }: { produto: Produto; podeLancar: boolean }) {
   const movimentos = useMovimentos(produto.id);
   const lancar = useLancarMovimento(produto.id);
   const [tipo, setTipo] = useState<TipoMovimento>("Entrada");
@@ -259,33 +267,35 @@ function EstoqueDoProduto({ produto }: { produto: Produto }) {
         <DialogDescription>O saldo é a soma de todos os movimentos abaixo.</DialogDescription>
       </DialogHeader>
 
-      <form onSubmit={enviar} className="grid grid-cols-[auto_8rem_1fr_auto] items-end gap-2">
-        <div className="space-y-2">
-          <Label htmlFor="tipo">Tipo</Label>
-          <NativeSelect id="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoMovimento)}>
-            <NativeSelectOption value="Entrada">Entrada</NativeSelectOption>
-            <NativeSelectOption value="Saida">Saída</NativeSelectOption>
-            <NativeSelectOption value="Ajuste">Ajuste (+ ou −)</NativeSelectOption>
-          </NativeSelect>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="quantidade">Quantidade</Label>
-          <Input id="quantidade" name="quantidade" type="number" step="0.001" min={tipo === "Ajuste" ? undefined : "0.001"} required />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="motivo">Motivo</Label>
-          <Input id="motivo" name="motivo" maxLength={200} placeholder="Compra do fornecedor, contagem..." />
-        </div>
-        <Button type="submit" disabled={lancar.isPending}>
-          {lancar.isPending ? "Lançando..." : "Lançar"}
-        </Button>
-      </form>
+      {podeLancar && (
+        <form onSubmit={enviar} className="grid grid-cols-[auto_8rem_1fr_auto] items-end gap-2">
+          <div className="space-y-2">
+            <Label htmlFor="tipo">Tipo</Label>
+            <NativeSelect id="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoMovimento)}>
+              <NativeSelectOption value="Entrada">Entrada</NativeSelectOption>
+              <NativeSelectOption value="Saida">Saída</NativeSelectOption>
+              <NativeSelectOption value="Ajuste">Ajuste (+ ou −)</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="quantidade">Quantidade</Label>
+            <Input id="quantidade" name="quantidade" type="number" step="0.001" min={tipo === "Ajuste" ? undefined : "0.001"} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="motivo">Motivo</Label>
+            <Input id="motivo" name="motivo" maxLength={200} placeholder="Compra do fornecedor, contagem..." />
+          </div>
+          <Button type="submit" disabled={lancar.isPending}>
+            {lancar.isPending ? "Lançando..." : "Lançar"}
+          </Button>
+        </form>
+      )}
 
       {lancar.isError && <ListaDeErros erros={mensagensDoErro(lancar.error)} />}
       {movimentos.isError && <ListaDeErros erros={mensagensDoErro(movimentos.error)} />}
 
       {movimentos.data && movimentos.data.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhum movimento ainda. Lance a primeira entrada.</p>
+        <p className="text-sm text-muted-foreground">{podeLancar ? "Nenhum movimento ainda. Lance a primeira entrada." : "Nenhum movimento ainda."}</p>
       )}
 
       {movimentos.data && movimentos.data.length > 0 && (
