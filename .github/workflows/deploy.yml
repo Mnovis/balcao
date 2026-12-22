@@ -66,6 +66,7 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Production
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.4
+          dotnet restore api/Api.Balcao
           dotnet ef migrations bundle -p api/Api.Balcao.Infrastructure -s api/Api.Balcao -o efbundle
           ./efbundle --connection "$NEON_CONNECTION_STRING"
 
