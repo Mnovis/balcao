@@ -7,7 +7,9 @@ SaaS multiempresa para pequenos negócios. Cada empresa (hamburgueria, academia,
 
 Projeto de portfólio full stack com foco em C#/.NET.
 
-**Status:** as 8 etapas estão concluídas. A demonstração no ar fica pronta quando as contas da Vercel, do Render e do Neon forem criadas (veja [Como publicar](#como-publicar)).
+**Demonstração no ar:** https://balcao-mauve.vercel.app (clique em uma empresa em "Entrar como demo"; a primeira visita pode demorar cerca de 1 minuto, porque a API dorme sem uso). Documentação da API: https://balcao-api-ugwu.onrender.com/scalar/v1
+
+**Status:** as 8 etapas estão concluídas.
 
 ![Os três fluxos de ponta a ponta: criar a empresa e ligar módulos, a atendente vender e o estoque baixar, e a imobiliária no plano Grátis chegar ao Assinar o Pro](docs/fluxos.gif)
 
@@ -386,14 +388,14 @@ Tudo nos planos grátis, sem cartão. Por isso a demonstração tem limites:
 
 O deploy roda sozinho depois de cada push na `main` com o CI verde. Até os secrets existirem, ele é pulado com um aviso (sem ficar vermelho). Para ligar:
 
-1. **Neon** (banco): crie um projeto e copie a connection string no formato do .NET: `Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`.
+1. **Neon** (banco): crie um projeto e, em **Connect**, escolha o formato **.NET**, desligue o **Connection pooling** e copie a linha que começa em `Host=`, sem as aspas.
 2. **Render** (API): crie um **Web Service** grátis ligado a este repositório, com linguagem **Docker**, Docker Build Context Directory `api` e Dockerfile Path `api/Api.Balcao/Dockerfile`. Desligue o **Auto-Deploy**: quem publica é o GitHub Actions, depois das migrations. Em Environment, cadastre:
 
    | Variável | Valor |
    | --- | --- |
    | `ConnectionStrings__DefaultConnection` | a connection string do Neon |
    | `Jwt__Chave` | um texto aleatório de pelo menos 32 caracteres |
-   | `Banco__AplicarMigrationsAoIniciar` | `false` (as migrations vêm do deploy) |
+   | `Banco__AplicarMigrationsAoIniciar` | `true` na primeira subida, para criar as tabelas; depois `false`, porque as migrations vêm do deploy |
    | `Banco__SenhaDosExemplos` | `Balcao@2026` |
    | `Banco__SenhaDoAdmin` | uma senha só sua para o `admin@balcao.test` |
    | `Demo__Ativa` | `true` |
