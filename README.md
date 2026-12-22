@@ -1,12 +1,17 @@
 # Balcão
 
 [![CI](https://github.com/Mnovis/balcao/actions/workflows/ci.yml/badge.svg)](https://github.com/Mnovis/balcao/actions/workflows/ci.yml)
+[![Deploy](https://github.com/Mnovis/balcao/actions/workflows/deploy.yml/badge.svg)](https://github.com/Mnovis/balcao/actions/workflows/deploy.yml)
 
 SaaS multiempresa para pequenos negócios. Cada empresa (hamburgueria, academia, loja de material de construção, imobiliária) tem a sua conta, liga só os módulos que usa e vê só os próprios dados, mesmo com todas as empresas no mesmo banco.
 
 Projeto de portfólio full stack com foco em C#/.NET.
 
-**Status:** etapa 7 de 8 concluída (planos e assinatura). Próxima etapa: demonstração no ar.
+**Status:** as 8 etapas estão concluídas. A demonstração no ar fica pronta quando as contas da Vercel, do Render e do Neon forem criadas (veja [Como publicar](#como-publicar)).
+
+![Os três fluxos de ponta a ponta: criar a empresa e ligar módulos, a atendente vender e o estoque baixar, e a imobiliária no plano Grátis chegar ao Assinar o Pro](docs/fluxos.gif)
+
+*Gravado pelos próprios testes do Playwright.*
 
 ## O que já funciona
 
@@ -35,6 +40,10 @@ Projeto de portfólio full stack com foco em C#/.NET.
 - **Administrador da plataforma:** vê todas as empresas, o plano e o tamanho de cada uma, sem os dados de negócio.
 - Separação total entre empresas, provada por teste automático.
 - Sistema inteiro no Docker com um comando, já com quatro empresas de exemplo, as suas equipes, agendas, caixas e 60 dias de histórico para o painel.
+- **Entrar como demo:** um botão por empresa de exemplo na tela de login, que entra como o Dono sem digitar senha. Na demonstração no ar, os dados voltam ao início toda madrugada.
+- **Logs estruturados (Serilog):** uma linha por requisição com a rota, o status, o tempo e a empresa. No ar, sai em JSON.
+- **Testes de ponta a ponta (Playwright):** três fluxos num navegador de verdade, contra o sistema inteiro no Docker, em todo push.
+- **Deploy automático:** com o CI verde na `main`, o GitHub Actions aplica as migrations no Neon, publica a API no Render e o front na Vercel, nessa ordem.
 
 ## Arquitetura
 
@@ -352,6 +361,53 @@ Sem chave do Stripe, tudo funciona, menos o botão **Assinar o Pro** (responde 5
 4. Entre como `dona@chavecerta.test`, abra **Plano** e clique em **Assinar o Pro**. Pague com o cartão de teste `4242 4242 4242 4242`, qualquer data futura e qualquer CVC.
 5. De volta ao Balcão, a tela mostra "Pagamento confirmado" e todos os módulos ficam liberados. Em **Gerenciar assinatura**, cancele para ver o plano voltar ao Grátis no fim do período.
 
+## No ar
+
+```mermaid
+flowchart LR
+    navegador[Navegador] --> vercel[Vercel<br/>Next.js]
+    vercel -->|"Bearer JWT"| render[Render<br/>API .NET + tarefas do Hangfire]
+    render --> neon[(Neon<br/>PostgreSQL)]
+    acoes[GitHub Actions] -->|1. migrations| neon
+    acoes -->|2. deploy hook| render
+    acoes -->|3. vercel deploy| vercel
+```
+
+Tudo nos planos grátis, sem cartão. Por isso a demonstração tem limites:
+
+- **A primeira visita do dia demora cerca de 1 minuto.** A API no plano grátis do Render dorme depois de 15 minutos sem uso e acorda na próxima chamada. O banco do Neon também dorme e acorda sozinho.
+- **Sem worker separado no ar:** o plano grátis do Render não tem serviço de fundo. Com `Tarefas:RodarNaApi=true`, as tarefas do Hangfire rodam dentro da própria API. No computador e no Docker, o worker continua separado.
+- **As tarefas agendadas podem atrasar:** com a API dormindo, nada roda. O lembrete das 6h ou o resumo de domingo saem quando a API acordar.
+- **Os dados de exemplo voltam ao início todo dia.** Com `Demo:Ativa=true`, os exemplos com mais de 20 horas são recriados na subida da API e de madrugada (entre 3h e 6h de Brasília). Contas criadas por visitantes também somem.
+- **E-mail opcional:** sem `SMTP:Host`, a API só registra no log que mandaria o e-mail. Com uma conta grátis da Brevo (300 por dia), os e-mails saem de verdade, menos para os endereços de teste (`.test`, `.example`, `.invalid`) dos exemplos.
+- **Sem painel do Hangfire no ar:** ele mora no worker, que só roda no computador. A documentação Scalar e o `/api/health` ficam abertos.
+
+### Como publicar
+
+O deploy roda sozinho depois de cada push na `main` com o CI verde. Até os secrets existirem, ele é pulado com um aviso (sem ficar vermelho). Para ligar:
+
+1. **Neon** (banco): crie um projeto e copie a connection string no formato do .NET: `Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`.
+2. **Render** (API): crie um **Web Service** grátis ligado a este repositório, com linguagem **Docker**, Docker Build Context Directory `api` e Dockerfile Path `api/Api.Balcao/Dockerfile`. Desligue o **Auto-Deploy**: quem publica é o GitHub Actions, depois das migrations. Em Environment, cadastre:
+
+   | Variável | Valor |
+   | --- | --- |
+   | `ConnectionStrings__DefaultConnection` | a connection string do Neon |
+   | `Jwt__Chave` | um texto aleatório de pelo menos 32 caracteres |
+   | `Banco__AplicarMigrationsAoIniciar` | `false` (as migrations vêm do deploy) |
+   | `Banco__SenhaDosExemplos` | `Balcao@2026` |
+   | `Banco__SenhaDoAdmin` | uma senha só sua para o `admin@balcao.test` |
+   | `Demo__Ativa` | `true` |
+   | `Tarefas__RodarNaApi` | `true` |
+   | `Logs__Json` | `true` |
+   | `App__UrlDoFront` | o endereço da Vercel (passo 3) |
+
+   Copie o **Deploy Hook** (em Settings).
+3. **Vercel** (front): importe o repositório com Root Directory `web`. Em Environment Variables, cadastre `API_URL` (o endereço do Render), `SENHA_DOS_EXEMPLOS` (`Balcao@2026`) e `DEMO_ATIVA` (`true`). O `web/vercel.json` desliga o deploy pelo Git da Vercel. Crie um token em Account Settings → Tokens e anote o Team ID e o Project ID (em Settings).
+4. **GitHub** (Settings → Secrets and variables → Actions): `NEON_CONNECTION_STRING`, `RENDER_DEPLOY_HOOK`, `API_URL_NO_AR` (o endereço do Render, sem `/` no fim), `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`.
+5. **Opcional:** e-mail pela Brevo (`SMTP__Host` = `smtp-relay.brevo.com`, `SMTP__Port` = `587`, `SMTP__Usuario`, `SMTP__Senha`, `SMTP__Remetente` e `SMTP__IgnorarEnderecosDeTeste` = `true` no Render) e o Stripe em modo de teste (`Stripe__ChaveSecreta` e `Stripe__SegredoDoWebhook`, com o webhook do painel do Stripe apontando para `/api/v1/stripe/webhook` da API).
+
+O deploy faz, em ordem: as migrations no Neon com um *bundle* do EF Core, a API pelo deploy hook, a espera até `/api/versao` responder com o commit novo e, por fim, o front pela Vercel CLI. Se um passo falha, os seguintes não rodam: o front nunca vai para o ar falando com uma API velha.
+
 ## Desenvolvimento
 
 Pré-requisitos: .NET SDK 10 (com a ferramenta `dotnet-ef`), Node.js 24 e Docker Desktop.
@@ -382,8 +438,18 @@ Nos dois `appsettings.Development.json`, troque a senha do banco pela do seu `.e
 
 ```powershell
 dotnet test api/Api.Balcao.slnx   # precisa do Docker aberto (Testcontainers)
-cd web; npm test                  # Vitest: total do pedido, permissões por papel, datas da agenda e do financeiro, atalhos de período do painel e conferência do pagamento
+cd web; npm test                  # Vitest: total do pedido, permissões por papel, datas da agenda e do financeiro, atalhos de período do painel, conferência do pagamento e a lista do "Entrar como demo"
 ```
+
+Os testes de ponta a ponta rodam contra o sistema no Docker (`docker compose up -d --build` antes):
+
+```powershell
+cd web
+npx playwright install chromium   # só na primeira vez
+npm run e2e                       # criar a empresa, fazer um pedido e assinar o plano
+```
+
+Com `GRAVAR=1`, o Playwright grava o vídeo de cada fluxo em `web/test-results` (o GIF acima saiu daí).
 
 Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na hora, para o teste ler o link do e-mail logo depois da resposta. As tarefas agendadas (o lembrete) ficam guardadas com o horário, e o teste decide quando rodar, sem esperar 24 horas.
 
@@ -394,7 +460,7 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 - **Token de link com SHA-256, senha com PBKDF2:** o token tem 32 bytes aleatórios e ninguém adivinha por tentativa, então um hash rápido basta. A senha é escolhida por gente e pode ser fraca, por isso usa PBKDF2 com salt e 100 mil iterações.
 - **Mesma resposta para tudo que poderia vazar informação:** email inexistente e senha errada no login; link errado, vencido ou usado; "esqueci minha senha" com ou sem conta.
 - **Fila no próprio PostgreSQL (Hangfire):** sem um serviço a mais para manter, e com painel, novas tentativas e agendamento prontos.
-- **Painel do Hangfire sem login, só no computador:** a porta abre apenas para `127.0.0.1`. Antes de ir para o ar, o painel ganha login de administrador.
+- **Painel do Hangfire sem login, só no computador:** a porta abre apenas para `127.0.0.1`. No ar não há painel: as tarefas rodam dentro da API, que não o publica.
 - **`Newtonsoft.Json` 13 fixado:** o Hangfire aceita a versão 11, que tem uma falha de segurança conhecida; o projeto força a versão corrigida.
 - **Token em cookie `httpOnly`**, gravado pelo servidor do Next: um script malicioso na página não consegue roubar o token.
 - **Filtro global do EF Core** no lugar de `where TenantId` em cada consulta: um endpoint novo não tem como esquecer a separação.
@@ -414,6 +480,10 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 - **Regras de negócio na entidade:** `Pedido`, `Convite`, `Agendamento`, `Lancamento`, `Mensalidade` e `Perfil.PodeRemover` guardam as regras, com testes de unidade sem banco.
 - **Estoque como soma de movimentos** e **preço do dia no item** do pedido.
 - **Dinheiro em `decimal`**, arredondado em centavos no item. No front, o total é calculado em números inteiros.
+- **Produtos travados antes de gravar o pedido:** gravar o item já põe uma trava leve na linha do produto (a chave estrangeira). Travando para a baixa só depois, duas vendas do mesmo produto ao mesmo tempo esperavam uma pela outra (deadlock). Agora a ordem é: travar os produtos, gravar o pedido, baixar o estoque.
+- **Renovação da demo numa transação só:** o `TRUNCATE` das tabelas e a criação dos exemplos acontecem juntos. Se algo falhar, o banco fica como estava, nunca vazio pela metade. As tabelas vêm do catálogo do PostgreSQL, então uma tabela nova entra sem mudar o código, e o esquema do Hangfire fica de fora.
+- **Senha da demo só no servidor do Next:** o botão manda só o email, de uma lista fixa de quatro Donos. A rota nunca vira um jeito de entrar como o administrador.
+- **Logs sem o caminho da requisição:** o log grava o modelo da rota (`/api/v1/convites/{token}`), nunca o endereço com o token do convite ou da senha nova.
 - **Erro inesperado** registrado no log e devolvido como 500 sem detalhes da exceção.
 - **Segredos fora do código:** `.env` e `appsettings.Development.json` ficam fora do Git. O repositório só tem modelos com valores falsos ou de teste.
 
@@ -421,10 +491,10 @@ Nos testes, os e-mails caem numa caixa em memória e as tarefas da fila rodam na
 
 | Parte | Tecnologias |
 | --- | --- |
-| API | ASP.NET Core (.NET 10), EF Core, FluentValidation, JWT, Scalar (OpenAPI) |
+| API | ASP.NET Core (.NET 10), EF Core, FluentValidation, JWT, Scalar (OpenAPI), Serilog |
 | Tarefas e e-mail | Hangfire (fila no PostgreSQL), MailKit, Mailpit |
 | Pagamento | Stripe em modo de teste (Stripe.net, Stripe CLI no Docker) |
 | Banco | PostgreSQL 17 |
 | Front | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts |
-| Testes | xUnit, FluentAssertions, Bogus, WebApplicationFactory, Testcontainers, Vitest |
-| Infra | Docker, docker compose, GitHub Actions |
+| Testes | xUnit, FluentAssertions, Bogus, WebApplicationFactory, Testcontainers, Vitest, Playwright |
+| Infra | Docker, docker compose, GitHub Actions; no ar: Vercel, Render e Neon |

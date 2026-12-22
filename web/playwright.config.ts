@@ -18,6 +18,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     //GRAVAR=1 grava o vídeo de todos (é dele que sai o GIF do README); no resto, só o de quem falhou
     video: process.env.GRAVAR ? "on" : "retain-on-failure",
+    //Na gravação, cada ação espera um pouco para o vídeo dar para acompanhar
+    launchOptions: { slowMo: process.env.GRAVAR ? 500 : 0 },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
