@@ -4,6 +4,7 @@ using Api.Balcao.Application.Helpers;
 using Api.Balcao.Autorizacao;
 using Api.Balcao.Application.Interfaces;
 using Api.Balcao.Application.Services;
+using Api.Balcao.Application.Tarefas;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
 using Api.Balcao.Infrastructure.Logs;
@@ -11,6 +12,7 @@ using Api.Balcao.Infrastructure.Pagamentos;
 using Api.Balcao.Infrastructure.Repositories;
 using Api.Balcao.Services;
 using Hangfire;
+using Hangfire.AspNetCore;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
@@ -107,11 +109,20 @@ builder.Services.AddScoped<IVinculoRepository, VinculoRepository>();
 builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
 builder.Services.AddScoped<IRedefinicaoSenhaRepository, RedefinicaoSenhaRepository>();
 
-//Fila de tarefas (Hangfire) guardada no próprio PostgreSQL. A API só põe tarefas na fila;
+//Fila de tarefas (Hangfire) guardada no próprio PostgreSQL. A API põe tarefas na fila;
 //quem roda é o worker (Worker.Balcao).
 builder.Services.AddHangfire(config => config
     .UseRecommendedSerializerSettings()
     .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
+
+//No ar não há worker (o plano grátis do Render não tem): com Tarefas:RodarNaApi, a própria API roda as tarefas.
+//Elas usam um container próprio, o mesmo do worker, porque escolhem a empresa em vez de ler do token.
+var tarefasNaApi = builder.Configuration.GetValue<bool>("Tarefas:RodarNaApi");
+if (tarefasNaApi)
+{
+    builder.Services.AddHangfireServer((servicos, opcoes) => opcoes.Activator = new AspNetCoreJobActivator(
+        ServicosDasTarefas.MontarParaRodarNaApi(servicos, connectionString).GetRequiredService<IServiceScopeFactory>()));
+}
 
 #endregion
 
@@ -162,6 +173,12 @@ builder.Services.AddHealthChecks().AddDbContextCheck<DataContext>("banco");
 
 var app = builder.Build();
 
+//Os horários das tarefas repetidas, quando quem roda as tarefas é a API
+if (tarefasNaApi)
+{
+    TarefasRepetidas.Agendar(app.Services.GetRequiredService<IRecurringJobManager>());
+}
+
 #region Banco na subida (ligado só no docker compose)
 
 using (var scope = app.Services.CreateScope())
@@ -177,7 +194,7 @@ using (var scope = app.Services.CreateScope())
     {
         var senha = app.Configuration["Banco:SenhaDosExemplos"]
             ?? throw new InvalidOperationException("Configure Banco:SenhaDosExemplos para criar os dados de exemplo.");
-        await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarAsync(senha);
+        await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarAsync(senha, app.Configuration["Banco:SenhaDoAdmin"]);
     }
 }
 

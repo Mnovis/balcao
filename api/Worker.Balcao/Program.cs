@@ -38,22 +38,8 @@ builder.Services.AddHealthChecks().AddDbContextCheck<DataContext>("banco");
 
 var app = builder.Build();
 
-#region Tarefas repetidas
-
 //Cria ou atualiza os agendamentos a cada subida do worker (o Hangfire guarda no banco)
-var tarefasRepetidas = app.Services.GetRequiredService<IRecurringJobManager>();
-var horarioDeBrasilia = new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo") };
-
-tarefasRepetidas.AddOrUpdate<RotinaDoFinanceiroTarefa>(
-    RotinaDoFinanceiroTarefa.Id, tarefa => tarefa.ExecutarAsync(), RotinaDoFinanceiroTarefa.Horario, horarioDeBrasilia);
-
-tarefasRepetidas.AddOrUpdate<AvisoEstoqueBaixoTarefa>(
-    AvisoEstoqueBaixoTarefa.Id, tarefa => tarefa.ExecutarAsync(), AvisoEstoqueBaixoTarefa.Horario, horarioDeBrasilia);
-
-tarefasRepetidas.AddOrUpdate<ResumoSemanalTarefa>(
-    ResumoSemanalTarefa.Id, tarefa => tarefa.ExecutarAsync(), ResumoSemanalTarefa.Horario, horarioDeBrasilia);
-
-#endregion
+TarefasRepetidas.Agendar(app.Services.GetRequiredService<IRecurringJobManager>());
 
 //Painel do Hangfire na raiz: http://localhost:8081
 app.MapHangfireDashboard("", new DashboardOptions

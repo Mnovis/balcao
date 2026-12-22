@@ -22,7 +22,7 @@ namespace Api.Balcao.IntegrationTests
         {
             using (var scope = api.Services.CreateScope())
             {
-                await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarEmpresasAsync(SenhaDosExemplos);
+                await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarEmpresasAsync(SenhaDosExemplos, SenhaDosExemplos);
             }
 
             #region Tijolo: a venda baixou o estoque das bebidas

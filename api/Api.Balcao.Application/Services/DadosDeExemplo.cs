@@ -56,18 +56,18 @@ namespace Api.Balcao.Application.Services
             ]),
         ];
 
-        public async Task CriarAsync(string senha)
+        public async Task CriarAsync(string senha, string? senhaDoAdmin)
         {
             //Banco com qualquer empresa já cadastrada: não mexe em nada
             if (await dataContext.Set<Empresa>().AnyAsync()) return;
 
-            await CriarEmpresasAsync(senha);
+            await CriarEmpresasAsync(senha, senhaDoAdmin);
         }
 
         /// <summary>
         /// Cria as quatro empresas sem olhar se o banco está vazio. Usado direto só pelo teste dos dados de exemplo.
         /// </summary>
-        public async Task CriarEmpresasAsync(string senha)
+        public async Task CriarEmpresasAsync(string senha, string? senhaDoAdmin)
         {
             var contas = new Dictionary<string, CriarContaResponse>();
 
@@ -128,14 +128,18 @@ namespace Api.Balcao.Application.Services
             //Gerente, atendentes e quem está em duas empresas (DadosDeExemplo.Equipe.cs)
             await CriarEquipesAsync(senha, contas);
 
-            //Quem cuida da plataforma: entra sem empresa e só vê a lista de empresas (tela /admin)
-            dataContext.Add(new Usuario
+            //Quem cuida da plataforma: entra sem empresa e só vê a lista de empresas (tela /admin).
+            //A senha é outra: a dos exemplos é pública no README. Sem ela, o administrador não é criado.
+            if (!string.IsNullOrWhiteSpace(senhaDoAdmin))
             {
-                Nome = "Administrador do Balcão",
-                Email = "admin@balcao.test",
-                Senha = SenhaHelper.GerarHash(senha),
-                AdministradorPlataforma = true
-            });
+                dataContext.Add(new Usuario
+                {
+                    Nome = "Administrador do Balcão",
+                    Email = "admin@balcao.test",
+                    Senha = SenhaHelper.GerarHash(senhaDoAdmin),
+                    AdministradorPlataforma = true
+                });
+            }
 
             await dataContext.SaveChangesAsync();
         }

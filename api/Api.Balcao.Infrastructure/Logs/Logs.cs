@@ -21,6 +21,7 @@ namespace Api.Balcao.Infrastructure.Logs
         {
             var json = configuration.GetValue<bool>("Logs:Json");
 
+            //preserveStaticLogger: cada host tem o seu logger (nos testes sobem dois hosts ao mesmo tempo)
             return services.AddSerilog((provider, log) =>
             {
                 log.MinimumLevel.Information()
@@ -36,7 +37,7 @@ namespace Api.Balcao.Infrastructure.Logs
                     log.WriteTo.Console(new RenderedCompactJsonFormatter());
                 else
                     log.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}");
-            });
+            }, preserveStaticLogger: true);
         }
 
         /// <summary>
@@ -47,6 +48,7 @@ namespace Api.Balcao.Infrastructure.Logs
         public static IApplicationBuilder UsarLogDasRequisicoes(this IApplicationBuilder app) =>
             app.UseSerilogRequestLogging(options =>
             {
+                options.Logger = app.ApplicationServices.GetRequiredService<Serilog.ILogger>(); //o logger deste host, não o global
                 options.MessageTemplate = "HTTP {RequestMethod} {Rota} respondeu {StatusCode} em {Elapsed:0} ms";
                 options.GetMessageTemplateProperties = (http, _, elapsed, status) =>
                 [

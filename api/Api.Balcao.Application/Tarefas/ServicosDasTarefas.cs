@@ -3,6 +3,10 @@ using Api.Balcao.Application.Services;
 using Api.Balcao.Domain.Interfaces;
 using Api.Balcao.Infrastructure.Contexts;
 using Api.Balcao.Infrastructure.Repositories;
+using Api.Balcao.Infrastructure.Services;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -43,5 +47,19 @@ namespace Api.Balcao.Application.Tarefas
 
             return services;
         }
+
+        /// <summary>
+        /// Um container só das tarefas, igual ao do worker, para o Hangfire rodar dentro da API (no ar, sem worker).
+        /// Fica separado do container da API porque lá a empresa vem do token, e aqui a tarefa escolhe a empresa.
+        /// </summary>
+        public static ServiceProvider MontarParaRodarNaApi(IServiceProvider api, string connectionString) =>
+            new ServiceCollection()
+                .AdicionarServicosDasTarefas(connectionString)
+                .AddScoped<IEmailService, EmailService>()
+                .AddSingleton(api.GetRequiredService<IConfiguration>())
+                .AddSingleton(api.GetRequiredService<ILoggerFactory>())
+                .AddLogging()
+                .AddSingleton(api.GetRequiredService<IBackgroundJobClient>())
+                .BuildServiceProvider();
     }
 }
