@@ -89,6 +89,12 @@ builder.Services.AddScoped<IEquipeService, EquipeService>();
 builder.Services.AddScoped<ISenhaService, SenhaService>();
 builder.Services.AddScoped<DadosDeExemplo>();
 
+//Demonstração no ar: os dados voltam aos exemplos toda madrugada
+if (builder.Configuration.GetValue<bool>("Demo:Ativa"))
+{
+    builder.Services.AddHostedService<RenovacaoDaDemo>();
+}
+
 //Repositórios
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -189,12 +195,18 @@ using (var scope = app.Services.CreateScope())
         await scope.ServiceProvider.GetRequiredService<DataContext>().Database.MigrateAsync();
     }
 
-    //Empresas de exemplo do portfólio, só com o banco vazio
-    if (app.Configuration.GetValue<bool>("Banco:CriarDadosDeExemplo"))
+    //Empresas de exemplo do portfólio: só com o banco vazio; na demonstração (no ar), também quando têm mais de 20 horas.
+    //Roda antes de a API aceitar chamadas: ninguém vê os dados sumirem no meio do uso.
+    var demo = app.Configuration.GetValue<bool>("Demo:Ativa");
+    if (demo || app.Configuration.GetValue<bool>("Banco:CriarDadosDeExemplo"))
     {
         var senha = app.Configuration["Banco:SenhaDosExemplos"]
             ?? throw new InvalidOperationException("Configure Banco:SenhaDosExemplos para criar os dados de exemplo.");
-        await scope.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarAsync(senha, app.Configuration["Banco:SenhaDoAdmin"]);
+        var senhaDoAdmin = app.Configuration["Banco:SenhaDoAdmin"];
+        var dadosDeExemplo = scope.ServiceProvider.GetRequiredService<DadosDeExemplo>();
+
+        if (demo) await dadosDeExemplo.RenovarAsync(senha, senhaDoAdmin, DateTime.UtcNow);
+        else await dadosDeExemplo.CriarAsync(senha, senhaDoAdmin);
     }
 }
 

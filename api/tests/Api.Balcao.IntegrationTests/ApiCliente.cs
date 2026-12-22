@@ -3,6 +3,7 @@ using Api.Balcao.Domain.Entities;
 using Api.Balcao.Domain.Enums;
 using Api.Balcao.Infrastructure.Contexts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Api.Balcao.Domain.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -41,7 +42,7 @@ namespace Api.Balcao.IntegrationTests
         /// <summary>
         /// Empresa como sai do cadastro: plano Grátis, com os módulos desligados.
         /// </summary>
-        public static async Task<HttpClient> CriarEmpresaNoGratisAsync(ApiFixture api, string nomeEmpresa)
+        public static async Task<HttpClient> CriarEmpresaNoGratisAsync(WebApplicationFactory<Program> api, string nomeEmpresa)
         {
             var email = $"{Guid.NewGuid():N}@teste.test";
 
@@ -59,7 +60,7 @@ namespace Api.Balcao.IntegrationTests
             return await LogarAsync(api, email, Senha);
         }
 
-        public static async Task<HttpClient> LogarAsync(ApiFixture api, string email, string senha)
+        public static async Task<HttpClient> LogarAsync(WebApplicationFactory<Program> api, string email, string senha)
         {
             var http = api.CreateClient();
             var login = await http.PostAsJsonAsync("/api/v1/usuarios/autenticar", new { email, senha });

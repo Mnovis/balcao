@@ -10,6 +10,13 @@ namespace Api.Balcao.Infrastructure.Contexts
     {
         public async Task ExecutarAsync(Func<Task> acao)
         {
+            //Já dentro de uma transação (a renovação da demonstração): faz parte dela, sem abrir outra
+            if (dataContext.Database.CurrentTransaction is not null)
+            {
+                await acao();
+                return;
+            }
+
             await using var transacao = await dataContext.Database.BeginTransactionAsync();
 
             await acao();

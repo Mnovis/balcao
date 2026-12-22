@@ -87,6 +87,8 @@ services:
       - api
     environment:
       API_URL: http://api:8080
+      # Botão "Entrar como demo": a senha dos exemplos fica só no servidor do Next
+      SENHA_DOS_EXEMPLOS: ${SENHA_DOS_EXEMPLOS:?Crie o arquivo .env a partir do .env.example}
     ports:
       - "3000:3000"
 

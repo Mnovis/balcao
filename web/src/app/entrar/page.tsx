@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { EntrarComoDemo } from "@/components/EntrarComoDemo";
 import { ListaDeErros } from "@/components/ListaDeErros";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,7 +85,7 @@ export default function EntrarPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">Entrar no Balcão</CardTitle>
@@ -120,6 +121,7 @@ export default function EntrarPage() {
           </CardFooter>
         </form>
       </Card>
+      <EntrarComoDemo />
     </main>
   );
 }
