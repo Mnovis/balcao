@@ -72,12 +72,13 @@ namespace Api.Balcao.Application.Services
 
             await transacao.ExecutarAsync(async () =>
             {
-                await pedidoRepository.InserirAsync(pedido);
+                //Trava os produtos ANTES de gravar o pedido. O item aponta para o produto (chave estrangeira),
+                //e gravar o item já põe uma trava leve na linha do produto: travando depois, dois pedidos
+                //ao mesmo tempo ficavam cada um esperando o outro (deadlock).
+                var itensDoEstoque = pedido.Tipo == TipoPedido.Pedido ? await TravarProdutos(pedido, produtos) : [];
 
-                if (pedido.Tipo == TipoPedido.Pedido)
-                {
-                    await BaixarEstoque(pedido, produtos);
-                }
+                await pedidoRepository.InserirAsync(pedido);
+                await BaixarEstoque(pedido, produtos, itensDoEstoque);
             });
 
             #endregion
@@ -119,7 +120,7 @@ namespace Api.Balcao.Application.Services
 
                 var produtos = (await produtoRepository.ObterPorIdsAsync(pedido.Itens.Select(i => i.ProdutoId)))
                     .ToDictionary(p => p.Id);
-                await BaixarEstoque(pedido, produtos);
+                await BaixarEstoque(pedido, produtos, await TravarProdutos(pedido, produtos));
             });
         }
 
@@ -156,13 +157,13 @@ namespace Api.Balcao.Application.Services
         }
 
         /// <summary>
-        /// Uma saída por produto que controla estoque. Os produtos são travados sempre na mesma ordem (pelo id),
+        /// Trava (SELECT ... FOR UPDATE) os produtos que controlam estoque, sempre na mesma ordem (pelo id),
         /// para dois pedidos com os mesmos produtos não ficarem um esperando o outro para sempre (deadlock).
         /// Com o módulo Estoque desligado, o pedido não mexe no estoque.
         /// </summary>
-        private async Task BaixarEstoque(Pedido pedido, Dictionary<Guid, Produto> produtos)
+        private async Task<List<ItemPedido>> TravarProdutos(Pedido pedido, Dictionary<Guid, Produto> produtos)
         {
-            if (!await moduloAtivoRepository.EstaLigadoAsync(Modulo.Estoque)) return;
+            if (!await moduloAtivoRepository.EstaLigadoAsync(Modulo.Estoque)) return [];
 
             var itens = pedido.Itens
                 .Where(i => produtos[i.ProdutoId].ControlaEstoque)
@@ -174,6 +175,12 @@ namespace Api.Balcao.Application.Services
                 await produtoRepository.TravarAsync(item.ProdutoId);
             }
 
+            return itens;
+        }
+
+        //Dá a saída dos itens já travados por TravarProdutos, conferindo o saldo de cada um
+        private async Task BaixarEstoque(Pedido pedido, Dictionary<Guid, Produto> produtos, List<ItemPedido> itens)
+        {
             foreach (var item in itens)
             {
                 var produto = produtos[item.ProdutoId];
