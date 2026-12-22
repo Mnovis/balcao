@@ -59,3 +59,52 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: Ponta a ponta (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # O sistema inteiro no Docker, com os valores de teste do .env.example.
+      # Com o secret STRIPE_CHAVE_SECRETA_TESTE (chave sk_test_), o fluxo do plano vai até a página do Stripe.
+      - name: Subir o sistema (docker compose)
+        env:
+          STRIPE_TESTE: ${{ secrets.STRIPE_CHAVE_SECRETA_TESTE }}
+        run: |
+          cp .env.example .env
+          if [ -n "$STRIPE_TESTE" ]; then echo "STRIPE_CHAVE_SECRETA=$STRIPE_TESTE" >> .env; echo "E2E_STRIPE=1" >> "$GITHUB_ENV"; fi
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/entrar > /dev/null && curl -sf http://localhost:8080/api/health > /dev/null && exit 0; sleep 5; done
+          docker compose logs; exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar o Playwright e o Chromium
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Rodar os 3 fluxos
+        working-directory: web
+        run: npx playwright test
+
+      # Se algum fluxo falhar: o relatório, o vídeo e o rastro de cada clique ficam para baixar
+      - name: Guardar o relatório
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
+      - name: Logs do sistema
+        if: failure()
+        run: docker compose logs --tail 200

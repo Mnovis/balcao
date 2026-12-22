@@ -20,3 +20,7 @@ out/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Playwright (relatórios e vídeos dos testes de ponta a ponta)
+test-results/
+playwright-report/
