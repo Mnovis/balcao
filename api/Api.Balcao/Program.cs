@@ -242,6 +242,10 @@ app.MapControllers();
 //Endpoint de HealthCheck: responde 200 quando a API e o banco estão de pé
 app.MapHealthChecks("/api/health");
 
+//Qual commit está no ar: o deploy espera aqui o commit novo antes de publicar o front.
+//O Render passa o commit na variável RENDER_GIT_COMMIT; fora dele, "local".
+app.MapGet("/api/versao", () => new { commit = Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") ?? "local" });
+
 app.Run();
 
 //Deixa a classe Program visível para o WebApplicationFactory dos testes de integração

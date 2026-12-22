@@ -1,0 +1,99 @@
+# Deploy automático: quando o CI termina verde num push na main, publica em ordem:
+# 1. as migrations no banco do ar (Neon), 2. a API (Render), 3. o front (Vercel).
+# Com teste vermelho, nada é publicado. Sem os secrets, o deploy é pulado com um aviso.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um deploy por vez, na ordem dos pushes
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publicar no ar
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      NEON_CONNECTION_STRING: ${{ secrets.NEON_CONNECTION_STRING }}
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      API_URL_NO_AR: ${{ secrets.API_URL_NO_AR }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Conferir os secrets
+        id: secrets
+        run: |
+          faltam=""
+          for nome in NEON_CONNECTION_STRING RENDER_DEPLOY_HOOK API_URL_NO_AR VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -z "${!nome}" ] && faltam="$faltam $nome"
+          done
+          if [ -n "$faltam" ]; then
+            echo "::notice::Deploy pulado: faltam os secrets$faltam (veja \"Como publicar\" no README)"
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Publica exatamente o commit que o CI testou
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.pronto == 'true'
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.secrets.outputs.pronto == 'true'
+        with:
+          global-json-file: global.json
+
+      # O bundle é um executável com as migrations. Ele monta a API para achar o DataContext,
+      # por isso recebe a connection string e uma chave JWT só para isso (não é a do ar).
+      - name: 1. Migrations no Neon
+        if: steps.secrets.outputs.pronto == 'true'
+        env:
+          ConnectionStrings__DefaultConnection: ${{ secrets.NEON_CONNECTION_STRING }}
+          Jwt__Chave: chave-so-para-rodar-o-bundle-das-migrations
+          ASPNETCORE_ENVIRONMENT: Production
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.4
+          dotnet ef migrations bundle -p api/Api.Balcao.Infrastructure -s api/Api.Balcao -o efbundle
+          ./efbundle --connection "$NEON_CONNECTION_STRING"
+
+      - name: 2. Publicar a API (Render)
+        if: steps.secrets.outputs.pronto == 'true'
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+
+      # O Render monta a imagem pelo Dockerfile: espera até 15 minutos a API responder com o commit novo
+      - name: 3. Esperar a API nova
+        if: steps.secrets.outputs.pronto == 'true'
+        run: |
+          for i in $(seq 1 90); do
+            no_ar=$(curl -fsS "$API_URL_NO_AR/api/versao" 2>/dev/null | grep -o '"commit":"[^"]*"' | cut -d'"' -f4)
+            if [ "$no_ar" = "$COMMIT" ]; then curl -fsS "$API_URL_NO_AR/api/health" && exit 0; fi
+            sleep 10
+          done
+          echo "::error::A API não subiu com o commit $COMMIT em 15 minutos (veja os logs no Render)"; exit 1
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.pronto == 'true'
+        with:
+          node-version: 24
+
+      # As variáveis do front (API_URL, SENHA_DOS_EXEMPLOS, DEMO_ATIVA) ficam no projeto da Vercel
+      - name: 4. Publicar o front (Vercel)
+        if: steps.secrets.outputs.pronto == 'true'
+        run: |
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
